@@ -1,0 +1,3185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team BCVC — Gestion des Bénévoles</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        club: {
+                            50: '#fdf2f2',
+                            100: '#fbe2e2',
+                            200: '#f8c9cb',
+                            400: '#e05257',
+                            500: '#c82b31',
+                            600: '#b61f24',
+                            700: '#99181d',
+                            800: '#7f161b',
+                            900: '#0f1115',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f8f9;
+            color: #0f1115;
+        }
+
+        /* Styles spécifiques pour l'impression d'une fiche de poste */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-sheet, #printable-sheet * {
+                visibility: visible;
+            }
+            #printable-sheet {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+                background: white !important;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+
+        /* Animations douces */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Styles Drag & Drop */
+        .drop-target-active {
+            outline: 2px dashed #b61f24;
+            outline-offset: -2px;
+            background-color: #fdf2f2 !important;
+        }
+        .drop-target-compatible {
+            box-shadow: inset 0 0 0 2px #b61f24;
+            background-color: #fff5f5;
+        }
+        .dragging-chip {
+            opacity: 0.55;
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-zinc-900">
+
+    <!-- ========================================================= -->
+    <!-- ÉCRAN 0 : CONNEXION SIMPLIFIÉE (NOM & PRÉNOM)             -->
+    <!-- ========================================================= -->
+    <section id="view-login" class="flex-grow flex items-center justify-center p-4 bg-gradient-to-br from-club-600 via-club-700 to-club-900">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden fade-in border border-club-200">
+            <div class="bg-white text-zinc-900 p-6 text-center relative border-b-2 border-club-600">
+                <div id="login-logo-box" class="w-28 h-24 mx-auto mb-2 flex items-center justify-center">
+                    <img data-bcvc-png src="https://www.image2url.com/r2/default/images/1796310855733-70c8d12c-4a08-4a82-aa2b-b90448eadefe.png" onerror="this.src='https://placehold.co/160x130/ffffff/b61f24?text=BCVC'" alt="Logo BCVC PNG" class="w-full h-full object-contain select-none">
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-club-600">Team BCVC</h1>
+                <p class="text-zinc-600 text-xs font-medium mt-0.5">Badminton Club Vichy Cusset • Espace Bénévoles</p>
+            </div>
+
+            <div class="p-7 space-y-6 bg-white">
+                <div>
+                    <h2 class="text-lg font-bold text-zinc-900 text-center">Qui êtes-vous ?</h2>
+                    <p class="text-xs text-zinc-500 text-center mt-1">
+                        Entrez simplement votre prénom et votre nom pour accéder à votre espace personnel.
+                    </p>
+                </div>
+
+                <!-- Sélecteur d'événement si plusieurs existent -->
+                <div id="login-event-wrapper" class="hidden">
+                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Événement concerné</label>
+                    <select id="login-event-select" onchange="switchActiveEvent(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-800 bg-white focus:ring-2 focus:ring-club-600 outline-none">
+                    </select>
+                </div>
+
+                <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-zinc-800 mb-1">Prénom *</label>
+                        <input type="text" id="login-firstname" required placeholder="Ex: Lucas" autocomplete="given-name" class="w-full px-4 py-3 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-club-600 focus:border-club-600 outline-none text-base bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-zinc-800 mb-1">Nom *</label>
+                        <input type="text" id="login-lastname" required placeholder="Ex: Martin" autocomplete="family-name" class="w-full px-4 py-3 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-club-600 focus:border-club-600 outline-none text-base bg-white">
+                    </div>
+
+                    <button type="submit" class="w-full bg-club-600 hover:bg-club-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-base mt-2">
+                        <span>Continuer</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- Accès rapides pour tester facilement -->
+                <div class="pt-4 border-t border-zinc-100">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 text-center mb-2.5">
+                        Accès rapide (Démonstration)
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="quickLogin('Camille', 'Durand')" class="p-2 rounded-xl border border-zinc-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white">
+                            <div class="text-xs font-bold text-zinc-900">Nouveau</div>
+                            <div class="text-[10px] text-zinc-500 truncate">Camille Durand</div>
+                        </button>
+                        <button type="button" onclick="quickLogin('Lucas', 'Martin')" class="p-2 rounded-xl border border-zinc-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white">
+                            <div class="text-xs font-bold text-club-600">Déjà inscrit</div>
+                            <div class="text-[10px] text-zinc-500 truncate">Lucas Martin</div>
+                        </button>
+                        <button type="button" onclick="quickLogin('Admin', 'Club')" class="p-2 rounded-xl border border-club-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white">
+                            <div class="text-xs font-bold text-zinc-900">Admin</div>
+                            <div class="text-[10px] text-zinc-500 truncate">Admin Club</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ENVELOPPE PRINCIPALE DE L'APPLICATION (APRÈS CONNEXION)   -->
+    <!-- ========================================================= -->
+    <div id="app-shell" class="hidden flex-col min-h-screen bg-white">
+        <!-- BARRE DE NAVIGATION PRINCIPALE (ROUGE & BLANC) -->
+        <header class="bg-white text-zinc-900 shadow-sm sticky top-0 z-40 no-print border-b-4 border-club-600">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row justify-between items-center py-2.5 gap-3">
+                    <!-- Logo BCVC & Nom Team BCVC -->
+                    <div class="flex items-center space-x-3">
+                        <div id="header-logo-box" class="w-14 h-12 rounded-xl bg-white border border-club-200 p-1 flex items-center justify-center shadow-2xs shrink-0">
+                            <img data-bcvc-png src="https://www.image2url.com/r2/default/images/1796310855733-70c8d12c-4a08-4a82-aa2b-b90448eadefe.png" onerror="this.src='https://placehold.co/120x100/ffffff/b61f24?text=BCVC'" alt="Logo BCVC PNG" class="w-full h-full object-contain select-none">
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-xl tracking-tight text-club-600">Team BCVC</span>
+                                <span id="header-role-badge" class="text-[11px] font-bold uppercase tracking-wider bg-club-50 text-club-700 px-2.5 py-0.5 rounded-full border border-club-200">Bénévole</span>
+                            </div>
+                            <p id="header-user-greeting" class="text-xs font-medium text-zinc-700">Connecté</p>
+                        </div>
+                    </div>
+
+                    <!-- Sélecteur d'Événement & Déconnexion -->
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
+                        <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200" title="État de synchronisation cloud">
+                            <i class="fa-solid fa-cloud text-zinc-400"></i>
+                            <span>Connexion cloud...</span>
+                        </span>
+
+                        <select id="global-event-select" onchange="switchActiveEvent(this.value)" class="bg-white text-zinc-900 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-club-600 cursor-pointer">
+                            <!-- Rempli dynamiquement -->
+                        </select>
+
+                        <button onclick="logoutUser()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-club-600 hover:bg-club-700 text-white transition flex items-center gap-2 shadow-2xs">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Changer d'utilisateur</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- BANDEAU D'INFORMATION ÉVÉNEMENT -->
+        <div id="event-banner" class="bg-club-50/70 border-b border-club-100 no-print">
+            <!-- Rempli dynamiquement -->
+        </div>
+
+        <!-- CONTENU PRINCIPAL -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            
+            <!-- ========================================================= -->
+            <!-- VUE 1 : ESPACE BÉNÉVOLE                                   -->
+            <!-- ========================================================= -->
+            <section id="view-volunteer" class="hidden fade-in space-y-6">
+                <!-- Sous-navigation Espace Bénévole -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl shadow-2xs border border-zinc-200">
+                    <div class="flex flex-wrap gap-2">
+                        <button id="vol-tab-form" onclick="switchVolunteerTab('form')" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-club-600 text-white shadow-sm">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                            <span>Mes Disponibilités & Préférences</span>
+                        </button>
+                        <button id="vol-tab-planning" onclick="switchVolunteerTab('planning')" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-white text-zinc-800 border border-zinc-200 hover:bg-club-50 hover:border-club-200">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <span>Planning de l'Événement</span>
+                        </button>
+                    </div>
+
+                    <div id="vol-status-pill" class="text-xs font-semibold text-zinc-500 px-2"></div>
+                </div>
+
+                <!-- SOUS-ONGLET BÉNÉVOLE A : QUESTIONNAIRE -->
+                <div id="vol-content-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Colonne Gauche : Formulaire -->
+                    <div class="lg:col-span-8 space-y-6">
+                        <form id="volunteer-form" onsubmit="handleVolunteerSubmit(event)" class="bg-white p-6 rounded-2xl shadow-2xs border border-zinc-200 space-y-6">
+                            <div>
+                                <h2 class="text-lg font-bold text-zinc-900 flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-full bg-club-600 text-white flex items-center justify-center text-sm font-bold">1</span>
+                                    Vos coordonnées
+                                </h2>
+                                <p class="text-xs text-zinc-500 mt-1">Vérifiez votre nom et renseignez un contact pour l'envoi de votre fiche de poste.</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Prénom *</label>
+                                    <input type="text" id="vol-firstname" required class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white font-semibold text-zinc-900 focus:ring-2 focus:ring-club-600 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Nom *</label>
+                                    <input type="text" id="vol-lastname" required class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white font-semibold text-zinc-900 focus:ring-2 focus:ring-club-600 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Email</label>
+                                    <input type="email" id="vol-email" placeholder="prenom.nom@email.fr" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-club-600 outline-none bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Téléphone</label>
+                                    <input type="tel" id="vol-phone" placeholder="06 12 34 56 78" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-club-600 outline-none bg-white">
+                                </div>
+                            </div>
+
+                            <hr class="border-zinc-100">
+
+                            <!-- Plages Horaires par Jour avec contraintes strictes -->
+                            <div>
+                                <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                                    <div>
+                                        <h2 class="text-lg font-bold text-zinc-900 flex items-center gap-2">
+                                            <span class="w-7 h-7 rounded-full bg-club-600 text-white flex items-center justify-center text-sm font-bold">2</span>
+                                            Vos plages horaires de disponibilité
+                                        </h2>
+                                        <p class="text-xs text-zinc-600 mt-1 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-shield-heart text-club-600"></i>
+                                            <span>Règle Team BCVC : <strong>maximum 4 créneaux par jour</strong> et <strong>pas plus de 4 créneaux consécutifs</strong>.</span>
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Conteneur des 3 jours (Vendredi, Samedi, Dimanche) -->
+                                <div id="vol-slots-container" class="space-y-5">
+                                    <!-- Généré dynamiquement par jour -->
+                                </div>
+                            </div>
+
+                            <hr class="border-zinc-100">
+
+                            <!-- Préférences de Missions -->
+                            <div>
+                                <h2 class="text-lg font-bold text-zinc-900 flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-full bg-club-600 text-white flex items-center justify-center text-sm font-bold">3</span>
+                                    Vos missions préférées (par ordre de priorité)
+                                </h2>
+                                <p class="text-xs text-zinc-500 mt-0.5 mb-3">Classez les postes du plus souhaité (#1) au moins souhaité. Vous pouvez aussi exclure un poste.</p>
+
+                                <div id="vol-missions-ranking" class="space-y-2.5">
+                                    <!-- Liste ordonnable générée dynamiquement -->
+                                </div>
+                            </div>
+
+                            <!-- Bouton de soumission -->
+                            <div class="pt-2">
+                                <button type="submit" class="w-full bg-club-600 hover:bg-club-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-base">
+                                    <i class="fa-solid fa-check-circle"></i>
+                                    <span id="vol-submit-label">Enregistrer mes disponibilités et accéder au planning</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Colonne Droite : Règles & Détail des missions -->
+                    <div class="lg:col-span-4 space-y-6">
+                        <div class="bg-club-600 text-white p-5 rounded-2xl shadow-md space-y-3">
+                            <h3 class="font-bold text-base flex items-center gap-2">
+                                <i class="fa-solid fa-circle-info text-white"></i>
+                                Fonctionnement & Règles
+                            </h3>
+                            <ul class="space-y-2.5 text-xs text-white/95 leading-relaxed">
+                                <li class="flex items-start gap-2">
+                                    <span class="bg-white text-club-700 font-extrabold px-1.5 py-0.5 rounded">1</span>
+                                    <span>L'événement s'étend du <strong>Vendredi 18h00 au Dimanche 21h30</strong> par tranches de <strong id="info-slot-duration" class="text-white">1h30</strong>.</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="bg-white text-club-700 font-extrabold px-1.5 py-0.5 rounded">2</span>
+                                    <span>Maximum <strong>4 créneaux par journée</strong> et <strong>jamais plus de 4 créneaux à la suite</strong>.</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="bg-white text-club-700 font-extrabold px-1.5 py-0.5 rounded">3</span>
+                                    <span>Une fois validé, vous accédez directement au planning en lecture seule et à votre fiche de poste.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Description des missions -->
+                        <div class="bg-white p-5 rounded-2xl shadow-2xs border border-zinc-200">
+                            <h3 class="font-bold text-sm text-zinc-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-club-600"></i>
+                                Missions proposées sur l'événement
+                            </h3>
+                            <div id="vol-missions-descriptions" class="space-y-2.5">
+                                <!-- Descriptions dynamiques -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOUS-ONGLET BÉNÉVOLE B : CONSULTATION PLANNING (LECTURE SEULE, PAR CRÉNEAU) -->
+                <div id="vol-content-planning" class="hidden space-y-6">
+                    <!-- En-tête personnalisé du bénévole -->
+                    <div class="bg-white p-5 rounded-2xl shadow-2xs border border-zinc-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h2 class="text-xl font-bold text-zinc-900">Planning de <span id="vol-display-name" class="text-club-600"></span></h2>
+                                <span id="vol-planning-status-badge"></span>
+                            </div>
+                            <p class="text-xs text-zinc-500 mt-1">
+                                Consultation en <strong>lecture seule</strong> • Affichage par créneau individuel.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="switchVolunteerTab('form')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-zinc-300 hover:bg-club-50 hover:border-club-300 text-zinc-800 transition">
+                                <i class="fa-solid fa-pen-to-square mr-1.5 text-club-600"></i> Modifier mes réponses
+                            </button>
+                            <button onclick="openJobSheetModal(currentVolunteerId)" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-club-600 hover:bg-club-700 text-white shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-file-lines"></i> Ma Fiche de Poste
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Résumé personnel des créneaux affectés -->
+                    <div id="vol-personal-summary" class="bg-club-50/80 border border-club-200 p-4 rounded-2xl">
+                        <!-- Rempli dynamiquement -->
+                    </div>
+
+                    <!-- Sélecteur de jour & Grille Globale du Planning (Lecture seule, par créneau) -->
+                    <div class="bg-white rounded-2xl shadow-2xs border border-zinc-200 overflow-hidden">
+                        <div class="p-4 bg-white border-b border-zinc-200 flex flex-wrap justify-between items-center gap-3">
+                            <div id="vol-day-tabs" class="flex flex-wrap gap-1.5">
+                                <!-- Onglets Vendredi / Samedi / Dimanche -->
+                            </div>
+                            <span class="text-xs font-semibold text-club-700 bg-club-50 px-3 py-1 rounded-lg border border-club-200">
+                                <i class="fa-solid fa-eye mr-1"></i> Lecture seule
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table id="vol-readonly-table" class="w-full text-left border-collapse">
+                                <!-- Généré dynamiquement par créneau -->
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- VUE 2 : ESPACE ADMINISTRATEUR                             -->
+            <!-- ========================================================= -->
+            <section id="view-admin" class="hidden fade-in space-y-6">
+                
+                <!-- Barre d'onglets Administration (4 onglets complets) -->
+                <div class="bg-white p-2 rounded-2xl shadow-2xs border border-zinc-200 flex flex-wrap gap-2">
+                    <button id="admin-tab-planning" onclick="switchAdminTab('planning')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-club-600 text-white shadow-sm">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <span>Planning & Affectation</span>
+                    </button>
+                    <button id="admin-tab-responses" onclick="switchAdminTab('responses')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-zinc-700 hover:bg-club-50 hover:text-club-700">
+                        <i class="fa-solid fa-users-rectangle"></i>
+                        <span>Réponses des bénévoles</span>
+                        <span id="admin-responses-count-badge" class="bg-club-100 text-club-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button id="admin-tab-config" onclick="switchAdminTab('config')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-zinc-700 hover:bg-club-50 hover:text-club-700">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Configuration & Besoins</span>
+                        <span id="unsaved-dot" class="hidden w-2 h-2 rounded-full bg-club-600" title="Modifications non enregistrées"></span>
+                    </button>
+                    <button id="admin-tab-sheets" onclick="switchAdminTab('sheets')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-zinc-700 hover:bg-club-50 hover:text-club-700">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                        <span>Fiches de Poste & Envoi</span>
+                        <span id="admin-vol-count-badge" class="bg-club-100 text-club-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+
+                <!-- ===================================================== -->
+                <!-- ONGLET ADMIN 1 : PLANNING & AFFECTATION (DRAG & DROP) -->
+                <!-- ===================================================== -->
+                <div id="admin-content-planning" class="space-y-6">
+                    <!-- Barre d'actions & Statistiques rapides -->
+                    <div class="bg-white p-5 rounded-2xl shadow-2xs border border-zinc-200 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Statut du planning</div>
+                                <div id="admin-status-display" class="mt-0.5"></div>
+                            </div>
+                            <div class="h-8 w-px bg-zinc-200 hidden sm:block"></div>
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Couverture week-end</div>
+                                <div id="admin-coverage-display" class="text-lg font-extrabold text-zinc-900 mt-0.5">0 / 0 postes</div>
+                            </div>
+                            <div class="h-8 w-px bg-zinc-200 hidden sm:block"></div>
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Bénévoles inscrits</div>
+                                <div id="admin-volunteers-stat" class="text-lg font-extrabold text-club-600 mt-0.5">0</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                            <button onclick="autoAssignPlanning()" class="flex-1 sm:flex-none bg-zinc-900 hover:bg-zinc-800 text-white font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition flex items-center justify-center gap-2 text-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Remplir automatiquement</span>
+                            </button>
+                            <button onclick="clearPlanningAssignments()" class="px-3.5 py-2.5 rounded-xl text-sm font-semibold border border-zinc-300 bg-white text-zinc-700 hover:bg-club-50 hover:text-club-700 hover:border-club-200 transition" title="Vider toutes les affectations">
+                                <i class="fa-solid fa-eraser"></i>
+                            </button>
+                            <button id="btn-validate-planning" onclick="toggleValidatePlanning()" class="flex-1 sm:flex-none bg-club-600 hover:bg-club-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Valider le planning</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Palette Drag & Drop des Bénévoles -->
+                    <div class="bg-white p-4 rounded-2xl shadow-2xs border border-club-200 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs font-bold uppercase tracking-wider text-club-700 flex items-center gap-2">
+                                <i class="fa-solid fa-grip-dots-vertical"></i>
+                                <span>Glisser-déposer un bénévole vers le planning (ou déplacer un nom déjà affecté d'un créneau à l'autre)</span>
+                            </div>
+                            <span class="text-[11px] text-zinc-500">Les cases encadrées en rouge indiquent que le bénévole est disponible sur ce créneau</span>
+                        </div>
+                        <div id="admin-dnd-volunteer-pool" class="flex flex-wrap gap-2">
+                            <!-- Badges bénévoles draggables générés dynamiquement -->
+                        </div>
+                    </div>
+
+                    <!-- Onglets Jours + Légende -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div id="admin-planning-day-tabs" class="flex flex-wrap gap-1.5">
+                            <!-- Onglets Vendredi / Samedi / Dimanche -->
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-600">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-club-600 inline-block"></span> Complet</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-zinc-800 inline-block"></span> Partiel / À compléter</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-zinc-300 inline-block"></span> Vide</span>
+                        </div>
+                    </div>
+
+                    <!-- Grille Interactive de Planning Admin (Par créneau individuel + Drag & Drop) -->
+                    <div class="bg-white rounded-2xl shadow-2xs border border-zinc-200 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table id="admin-planning-table" class="w-full text-left border-collapse">
+                                <!-- Généré dynamiquement -->
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===================================================== -->
+                <!-- ONGLET ADMIN 2 : RÉPONSES DES BÉNÉVOLES               -->
+                <!-- ===================================================== -->
+                <div id="admin-content-responses" class="hidden space-y-6">
+                    <div class="bg-white p-5 rounded-2xl shadow-2xs border border-zinc-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-zinc-900 flex items-center gap-2">
+                                <i class="fa-solid fa-clipboard-user text-club-600"></i>
+                                Réponses détaillées des bénévoles
+                            </h3>
+                            <p class="text-xs text-zinc-500 mt-0.5">
+                                Consultez les disponibilités et préférences de chaque bénévole, ou glissez directement un bénévole vers l'onglet Planning.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                            <div class="relative flex-grow sm:flex-grow-0">
+                                <i class="fa-solid fa-magnifying-glass text-zinc-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="response-search-input" oninput="renderAdminResponsesTab()" placeholder="Rechercher un bénévole ou email..." class="pl-8 pr-3.5 py-2 rounded-xl border border-zinc-300 text-xs sm:text-sm focus:ring-2 focus:ring-club-600 outline-none w-full sm:w-60 bg-white">
+                            </div>
+                            <select id="response-day-filter" onchange="renderAdminResponsesTab()" class="px-3 py-2 rounded-xl border border-zinc-300 text-xs sm:text-sm font-semibold bg-white text-zinc-800 focus:ring-2 focus:ring-club-600 outline-none">
+                                <option value="ALL">Tous les jours</option>
+                                <option value="Vendredi">Vendredi</option>
+                                <option value="Samedi">Samedi</option>
+                                <option value="Dimanche">Dimanche</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="admin-responses-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Cartes réponses générées dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- ===================================================== -->
+                <!-- ONGLET ADMIN 3 : CONFIGURATION ÉVÉNEMENT & BESOINS    -->
+                <!-- ===================================================== -->
+                <div id="admin-content-config" class="hidden space-y-6">
+                    
+                    <!-- Barre d'enregistrement explicite en haut -->
+                    <div class="bg-club-50 border border-club-200 p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-club-600 text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-zinc-900">Configuration de l'événement</div>
+                                <div id="config-save-status" class="text-xs text-zinc-700">Toutes les modifications sont à jour.</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <button onclick="createNewEventPrompt()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white text-zinc-800 hover:bg-zinc-100 border border-zinc-300 transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Nouvel événement
+                            </button>
+                            <button onclick="saveEventConfiguration()" class="flex-1 sm:flex-none bg-club-600 hover:bg-club-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Enregistrer les modifications</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Infos générales & Horaires par jour (Vendredi, Samedi, Dimanche) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 space-y-4">
+                            <h3 class="font-bold text-base text-zinc-900 flex items-center gap-2">
+                                <i class="fa-solid fa-calendar-check text-club-600"></i>
+                                Informations générales & Sécurité
+                            </h3>
+
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Nom de l'événement</label>
+                                    <input type="text" id="cfg-event-name" oninput="markConfigDirty()" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-medium focus:ring-2 focus:ring-club-600 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Dates du week-end</label>
+                                    <input type="text" id="cfg-event-date" oninput="markConfigDirty()" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-medium focus:ring-2 focus:ring-club-600 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Lieu / Complexe sportif</label>
+                                    <input type="text" id="cfg-event-location" oninput="markConfigDirty()" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-medium focus:ring-2 focus:ring-club-600 outline-none">
+                                </div>
+                                <div class="pt-2 border-t border-zinc-100">
+                                    <label class="block text-xs font-semibold uppercase text-club-700 mb-1 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-key"></i>
+                                        <span>Code d'accès Administrateur</span>
+                                    </label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="cfg-admin-code" oninput="markConfigDirty()" placeholder="Ex: 1984" class="flex-grow px-3.5 py-2 rounded-xl border border-club-200 bg-club-50/40 text-sm font-bold tracking-widest text-zinc-900 focus:ring-2 focus:ring-club-600 outline-none">
+                                        <button type="button" onclick="updateAdminAccessCode()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition whitespace-nowrap">
+                                            Mettre à jour
+                                        </button>
+                                    </div>
+                                    <p class="text-[11px] text-zinc-500 mt-1">Demandé lors de la connexion d'un administrateur (par défaut : 1984).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Configuration des horaires multi-jours -->
+                        <div class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-base text-zinc-900 flex items-center gap-2">
+                                        <i class="fa-solid fa-clock text-club-600"></i>
+                                        Amplitudes horaires (Vendredi → Dimanche)
+                                    </h3>
+                                    <p class="text-xs text-zinc-500">Par défaut : Vendredi dès 18h00, Samedi 06h30–22h00, Dimanche 06h30–21h30 (tranches d'1h30).</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="text-xs font-semibold text-zinc-700">Durée créneau :</label>
+                                    <select id="cfg-gen-duration" onchange="markConfigDirty()" class="px-2.5 py-1.5 rounded-lg border border-zinc-300 text-xs font-bold bg-zinc-50">
+                                        <option value="60">1h00</option>
+                                        <option value="90" selected>1h30 (Défaut)</option>
+                                        <option value="120">2h00</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <!-- Vendredi -->
+                                <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                                    <div class="font-bold text-xs uppercase text-club-600">Vendredi</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="block text-[10px] text-zinc-500">Début</label>
+                                            <input type="time" id="cfg-fri-start" value="18:00" onchange="markConfigDirty()" class="w-full px-2 py-1 rounded border border-zinc-300 text-xs font-semibold bg-white">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] text-zinc-500">Fin</label>
+                                            <input type="time" id="cfg-fri-end" value="22:30" onchange="markConfigDirty()" class="w-full px-2 py-1 rounded border border-zinc-300 text-xs font-semibold bg-white">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Samedi -->
+                                <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                                    <div class="font-bold text-xs uppercase text-club-600">Samedi</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="block text-[10px] text-zinc-500">Début</label>
+                                            <input type="time" id="cfg-sat-start" value="06:30" onchange="markConfigDirty()" class="w-full px-2 py-1 rounded border border-zinc-300 text-xs font-semibold bg-white">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] text-zinc-500">Fin</label>
+                                            <input type="time" id="cfg-sat-end" value="22:00" onchange="markConfigDirty()" class="w-full px-2 py-1 rounded border border-zinc-300 text-xs font-semibold bg-white">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Dimanche -->
+                                <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                                    <div class="font-bold text-xs uppercase text-club-600">Dimanche</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="block text-[10px] text-zinc-500">Début</label>
+                                            <input type="time" id="cfg-sun-start" value="06:30" onchange="markConfigDirty()" class="w-full px-2 py-1 rounded border border-zinc-300 text-xs font-semibold bg-white">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] text-zinc-500">Fin</label>
+                                            <input type="time" id="cfg-sun-end" value="21:30" onchange="markConfigDirty()" class="w-full px-2 py-1 rounded border border-zinc-300 text-xs font-semibold bg-white">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <span id="cfg-slots-summary" class="text-xs font-medium text-zinc-500"></span>
+                                <button type="button" onclick="regenerateMultiDaySlots()" class="bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold py-2 px-4 rounded-xl transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Recalculer les créneaux des 3 jours
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gestion des Missions -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-base text-zinc-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-tags text-club-600"></i>
+                                    Missions & Postes bénévoles
+                                </h3>
+                                <p class="text-xs text-zinc-500">Ajoutez ou modifiez les tâches proposées aux bénévoles.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" id="cfg-new-mission-name" placeholder="Nouvelle mission (ex: Sécurité)" class="px-3 py-2 rounded-xl border border-zinc-300 text-sm focus:ring-2 focus:ring-club-600 outline-none">
+                                <button type="button" onclick="addMission()" class="bg-club-600 hover:bg-club-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition whitespace-nowrap">
+                                    <i class="fa-solid fa-plus mr-1"></i> Ajouter
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="cfg-missions-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <!-- Liste des missions éditables -->
+                        </div>
+                    </div>
+
+                    <!-- Matrice des Besoins par Tranche Horaire et par Mission (avec onglets jour) -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-base text-zinc-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-users-gear text-club-600"></i>
+                                    Besoins en bénévoles par créneau et par mission
+                                </h3>
+                                <p class="text-xs text-zinc-500">Sélectionnez un jour pour ajuster le nombre de bénévoles requis sur chaque tranche.</p>
+                            </div>
+                            <div id="cfg-matrix-day-tabs" class="flex flex-wrap gap-1.5">
+                                <!-- Onglets Vendredi / Samedi / Dimanche -->
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border border-zinc-200 rounded-xl">
+                            <table id="cfg-needs-matrix" class="w-full text-left border-collapse">
+                                <!-- Matrice générée dynamiquement -->
+                            </table>
+                        </div>
+
+                        <!-- Bouton de sauvegarde en bas de page également -->
+                        <div class="flex justify-end pt-2">
+                            <button onclick="saveEventConfiguration()" class="bg-club-600 hover:bg-club-700 text-white font-bold px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2 text-sm">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Enregistrer les modifications de l'événement</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===================================================== -->
+                <!-- ONGLET ADMIN 4 : FICHES DE POSTE & ENVOI              -->
+                <!-- ===================================================== -->
+                <div id="admin-content-sheets" class="hidden space-y-6">
+                    
+                    <!-- En-tête d'envoi groupé -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-zinc-900">Génération et diffusion des fiches de poste</h3>
+                            <p class="text-sm text-zinc-500 mt-0.5">
+                                Une fois le planning validé, générez et envoyez automatiquement à chaque bénévole son récapitulatif du week-end.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button id="btn-send-all-sheets" onclick="sendAllJobSheets()" class="bg-club-600 hover:bg-club-700 text-white font-bold px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 text-sm">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                <span>Générer & Envoyer toutes les fiches</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alerte si planning non validé -->
+                    <div id="sheets-unvalidated-warning" class="bg-club-50 border border-club-200 text-zinc-900 px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-triangle-exclamation text-club-600 text-lg"></i>
+                            <span>Le planning est encore en mode <strong>Brouillon</strong>. Validez-le avant l'envoi officiel aux bénévoles.</span>
+                        </div>
+                        <button onclick="switchAdminTab('planning')" class="text-xs font-bold text-club-600 underline whitespace-nowrap">Aller valider</button>
+                    </div>
+
+                    <!-- Liste des bénévoles et statut de leur fiche -->
+                    <div class="bg-white rounded-2xl shadow-2xs border border-zinc-200 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-club-600 border-b border-club-700 text-xs font-bold uppercase text-white">
+                                        <th class="py-3.5 px-4">Bénévole</th>
+                                        <th class="py-3.5 px-4">Contact</th>
+                                        <th class="py-3.5 px-4">Missions & plages</th>
+                                        <th class="py-3.5 px-4 text-center">Volume total</th>
+                                        <th class="py-3.5 px-4 text-center">Statut Envoi</th>
+                                        <th class="py-3.5 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-sheets-list" class="divide-y divide-zinc-100 text-sm">
+                                    <!-- Lignes générées dynamiquement -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- PIED DE PAGE -->
+        <footer class="bg-white text-zinc-700 border-t-4 border-club-600 py-4 mt-12 no-print">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-club-600">Team BCVC</span>
+                    <span>— Badminton Club Vichy Cusset • Coordination des bénévoles (Vendredi → Dimanche).</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span>Sauvegarde cloud temps réel (Team BCVC)</span>
+                    <button onclick="resetDemoData()" class="text-club-600 hover:text-club-800 font-semibold underline">
+                        Réinitialiser la démo
+                    </button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL : AFFECTATION MANUELLE RAPIDE                       -->
+    <!-- ========================================================= -->
+    <div id="modal-manual-assign" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden fade-in border border-zinc-200">
+            <div class="bg-club-600 text-white p-4 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Affecter un bénévole</h3>
+                    <p id="modal-assign-subtitle" class="text-xs text-white/90 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeManualAssignModal()" class="text-white/80 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="modal-assign-list" class="max-h-80 overflow-y-auto divide-y divide-zinc-100">
+                <!-- Liste des bénévoles générée dynamiquement -->
+            </div>
+            <div class="p-3 bg-zinc-50 border-t border-zinc-200 flex justify-end">
+                <button type="button" onclick="closeManualAssignModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-200 hover:bg-zinc-300 text-zinc-800">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL : FICHE DE POSTE IMPRIMABLE                         -->
+    <!-- ========================================================= -->
+    <div id="modal-job-sheet" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden fade-in border border-zinc-200">
+            <div class="bg-zinc-900 text-white px-5 py-3.5 flex items-center justify-between no-print">
+                <div class="flex items-center gap-2 text-sm font-bold">
+                    <i class="fa-solid fa-file-lines text-club-400"></i>
+                    <span>Aperçu de la Fiche de Poste</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copySheetText()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
+                        <i class="fa-regular fa-copy mr-1"></i> Copier le texte
+                    </button>
+                    <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-club-600 hover:bg-club-700 text-xs font-bold text-white transition">
+                        <i class="fa-solid fa-print mr-1"></i> Imprimer / PDF
+                    </button>
+                    <button type="button" onclick="closeJobSheetModal()" class="text-zinc-400 hover:text-white p-1 ml-1">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="printable-sheet" class="p-6 sm:p-8 bg-white space-y-5">
+                <div class="flex items-center justify-between gap-4 border-b-2 border-club-600 pb-4">
+                    <div class="flex items-center gap-3">
+                        <img data-bcvc-png src="https://www.image2url.com/r2/default/images/1796310855733-70c8d12c-4a08-4a82-aa2b-b90448eadefe.png" onerror="this.src='https://placehold.co/120x100/ffffff/b61f24?text=BCVC'" alt="Logo BCVC" class="w-16 h-14 object-contain">
+                        <div>
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-club-600">Team BCVC • Fiche de Poste Bénévole</div>
+                            <h3 id="sheet-event-title" class="text-lg font-extrabold text-zinc-900 mt-0.5"></h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sheet-dynamic-body" class="space-y-4">
+                    <!-- Contenu dynamique -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL : CODE ADMINISTRATEUR                               -->
+    <!-- ========================================================= -->
+    <div id="modal-admin-code" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 fade-in border border-zinc-200">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-club-50 text-club-600 flex items-center justify-center border border-club-200">
+                        <i class="fa-solid fa-shield-halved text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-zinc-900">Accès Administrateur</h3>
+                        <p id="admin-code-modal-user" class="text-xs text-zinc-500">Vérification requise</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdminCodeModal()" class="text-zinc-400 hover:text-zinc-700 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleAdminCodeSubmit(event)" class="space-y-4">
+                <div>
+                    <label for="admin-code-input" class="block text-xs font-semibold uppercase text-zinc-600 mb-1.5">
+                        Entrez le code administrateur
+                    </label>
+                    <input type="password" id="admin-code-input" required autocomplete="off" placeholder="••••"
+                        class="w-full px-4 py-3 rounded-xl border border-zinc-300 text-center text-lg font-extrabold tracking-widest focus:ring-2 focus:ring-club-600 focus:border-club-600 outline-none bg-white">
+                    <p id="admin-code-error" class="hidden text-xs font-semibold text-club-600 mt-1.5">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i> Code administrateur incorrect.
+                    </p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAdminCodeModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-800 hover:bg-zinc-200 transition">
+                        Annuler
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-club-600 hover:bg-club-700 text-white shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-unlock"></i>
+                        <span>Valider</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL : CONFIRMATION PERSONNALISÉE (REMPLACE CONFIRM())   -->
+    <!-- ========================================================= -->
+    <div id="modal-confirm" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4 border border-zinc-200">
+            <h3 id="confirm-title" class="font-bold text-lg text-zinc-900">Confirmation</h3>
+            <p id="confirm-message" class="text-sm text-zinc-600"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-100 text-zinc-800 hover:bg-zinc-200">Annuler</button>
+                <button id="confirm-ok-btn" onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-club-600 text-white hover:bg-club-700">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- ========================================================= -->
+    <!-- SYNCHRONISATION TEMPS RÉEL FIREBASE (FIRESTORE)           -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const userFirebaseConfig = {
+            apiKey: "AIzaSyCcXNrB0npej3SFsh6aywKMgfCB3vUhnjc",
+            authDomain: "team-bcvc.firebaseapp.com",
+            projectId: "team-bcvc",
+            storageBucket: "team-bcvc.firebasestorage.app",
+            messagingSenderId: "401257037727",
+            appId: "1:401257037727:web:9a7dd84e93c64f33ad87aa"
+        };
+
+        const activeFirebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+            ? JSON.parse(__firebase_config)
+            : userFirebaseConfig;
+
+        const resolvedAppId = (typeof __app_id !== 'undefined' && __app_id)
+            ? __app_id
+            : 'team-bcvc';
+
+        window.__bcvcCloud = {
+            ready: false,
+            user: null,
+            isApplyingRemote: false,
+            save: async function (payload) {
+                if (!this.ready || !this.user || this.isApplyingRemote) return;
+                try {
+                    const stateRef = doc(db, 'artifacts', resolvedAppId, 'public', 'data', 'bcvc_state', 'main');
+                    await setDoc(stateRef, {
+                        stateJson: JSON.stringify(payload),
+                        updatedAt: Date.now()
+                    });
+                } catch (err) {
+                    console.error('Erreur sauvegarde Firestore:', err);
+                    updateSyncBadge('error');
+                }
+            }
+        };
+
+        function updateSyncBadge(status) {
+            const badge = document.getElementById('cloud-sync-badge');
+            if (!badge) return;
+            if (status === 'online') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                badge.innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-600"></i><span>En ligne • Synchronisé</span>';
+            } else if (status === 'error') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+                badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i><span>Hors ligne (Règles Firebase)</span>';
+            }
+        }
+
+        const fbApp = initializeApp(activeFirebaseConfig);
+        const auth = getAuth(fbApp);
+        const db = getFirestore(fbApp);
+
+        async function initBcvcCloud() {
+            try {
+                let cred;
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    cred = await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    cred = await signInAnonymously(auth);
+                }
+
+                if (!cred || !cred.user) return;
+                window.__bcvcCloud.user = cred.user;
+
+                const stateRef = doc(db, 'artifacts', resolvedAppId, 'public', 'data', 'bcvc_state', 'main');
+                const initialSnap = await getDoc(stateRef);
+
+                if (initialSnap.exists() && initialSnap.data()?.stateJson) {
+                    const remoteData = JSON.parse(initialSnap.data().stateJson);
+                    if (typeof window.applyRemoteState === 'function') {
+                        window.__bcvcCloud.isApplyingRemote = true;
+                        window.applyRemoteState(remoteData);
+                        window.__bcvcCloud.isApplyingRemote = false;
+                    }
+                } else if (typeof window.getCurrentAppData === 'function') {
+                    const current = window.getCurrentAppData();
+                    if (current) {
+                        await setDoc(stateRef, {
+                            stateJson: JSON.stringify(current),
+                            updatedAt: Date.now()
+                        });
+                    }
+                }
+
+                window.__bcvcCloud.ready = true;
+                updateSyncBadge('online');
+
+                onSnapshot(
+                    stateRef,
+                    (docSnap) => {
+                        if (!docSnap.exists() || !docSnap.data()?.stateJson) return;
+                        try {
+                            const remoteData = JSON.parse(docSnap.data().stateJson);
+                            if (typeof window.applyRemoteState === 'function') {
+                                window.__bcvcCloud.isApplyingRemote = true;
+                                window.applyRemoteState(remoteData);
+                                window.__bcvcCloud.isApplyingRemote = false;
+                            }
+                            updateSyncBadge('online');
+                        } catch (parseErr) {
+                            console.error('Erreur lecture données distantes:', parseErr);
+                        }
+                    },
+                    (snapErr) => {
+                        console.error('Erreur écoute temps réel Firestore:', snapErr);
+                        updateSyncBadge('error');
+                    }
+                );
+            } catch (authErr) {
+                console.error('Erreur initialisation Firebase:', authErr);
+                updateSyncBadge('error');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(initBcvcCloud, 150);
+        });
+    </script>
+
+    <!-- ========================================================= -->
+    <!-- LOGIQUE JAVASCRIPT COMPLÈTE                               -->
+    <!-- ========================================================= -->
+    <script>
+        const DEFAULT_ADMIN_CODE = '1984';
+        const DAYS_ORDER = ['Vendredi', 'Samedi', 'Dimanche'];
+        const ADMIN_USERS = [
+            { firstName: 'admin', lastName: 'club' },
+            { firstName: 'admin', lastName: 'admin' },
+            { firstName: 'responsable', lastName: 'club' },
+            { firstName: 'admin', lastName: 'bcvc' }
+        ];
+
+        function timeToMinutes(hhmm) {
+            if (!hhmm || typeof hhmm !== 'string') return 0;
+            const parts = hhmm.split(':').map(Number);
+            if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return 0;
+            return parts[0] * 60 + parts[1];
+        }
+
+        function minutesToTime(totalMinutes) {
+            const clamped = Math.max(0, Math.round(totalMinutes));
+            const h = Math.floor(clamped / 60);
+            const m = clamped % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function getSlotMinutes(start, end) {
+            const diff = timeToMinutes(end) - timeToMinutes(start);
+            return diff > 0 ? diff : 90;
+        }
+
+        function formatDurationLabel(minutes) {
+            const m = Math.max(0, Number(minutes) || 0);
+            const h = Math.floor(m / 60);
+            const rem = m % 60;
+            if (h === 0) return `${rem}min`;
+            if (rem === 0) return `${h}h00`;
+            return `${h}h${String(rem).padStart(2, '0')}`;
+        }
+
+        function capitalizeName(str) {
+            if (!str) return '';
+            return str
+                .toLowerCase()
+                .split(/([\s-]+)/)
+                .map(part => (/^[\s-]+$/.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1)))
+                .join('');
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-zinc-900 text-white border-l-4 border-club-600',
+                error: 'bg-club-600 text-white border-l-4 border-white',
+                info: 'bg-white text-zinc-900 border border-zinc-200 border-l-4 border-l-club-600 shadow-lg'
+            };
+            toast.className = `px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold shadow-md fade-in flex items-center gap-2.5 max-w-sm ${styles[type] || styles.info}`;
+            const icon = type === 'success'
+                ? '<i class="fa-solid fa-circle-check text-club-400"></i>'
+                : type === 'error'
+                    ? '<i class="fa-solid fa-circle-exclamation text-white"></i>'
+                    : '<i class="fa-solid fa-circle-info text-club-600"></i>';
+            toast.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function buildSlotsFromSchedule(dayConfigs, durationMin) {
+            const slots = [];
+            let counter = 1;
+
+            DAYS_ORDER.forEach(day => {
+                const cfg = dayConfigs[day];
+                if (!cfg || !cfg.start || !cfg.end) return;
+
+                const startMin = timeToMinutes(cfg.start);
+                const endMin = timeToMinutes(cfg.end);
+                let current = startMin;
+
+                while (current < endMin) {
+                    let next = current + durationMin;
+                    if (next > endMin) {
+                        if (endMin - current >= 30) {
+                            next = endMin;
+                        } else {
+                            break;
+                        }
+                    }
+                    slots.push({
+                        id: `s-${day.slice(0, 3).toLowerCase()}-${counter++}`,
+                        day: day,
+                        start: minutesToTime(current),
+                        end: minutesToTime(next)
+                    });
+                    current = next;
+                }
+            });
+
+            return slots;
+        }
+
+        function createDefaultEvent() {
+            const daySchedules = {
+                'Vendredi': { start: '18:00', end: '22:30' },
+                'Samedi':   { start: '06:30', end: '22:00' },
+                'Dimanche': { start: '06:30', end: '21:30' }
+            };
+            const slots = buildSlotsFromSchedule(daySchedules, 90);
+
+            const missions = [
+                {
+                    id: 'm1',
+                    name: 'Buvette & Restauration',
+                    description: 'Service des boissons, préparation des repas et tenue de la caisse.'
+                },
+                {
+                    id: 'm2',
+                    name: 'Accueil & Billetterie',
+                    description: 'Accueil des équipes et spectateurs, contrôle des entrées et orientation.'
+                },
+                {
+                    id: 'm3',
+                    name: 'Table de marque & Arbitrage',
+                    description: 'Feuilles de match, chronométrage et gestion des scores sur les terrains.'
+                },
+                {
+                    id: 'm4',
+                    name: 'Logistique & Installation',
+                    description: 'Mise en place du matériel, approvisionnement des stands et rangement.'
+                }
+            ];
+
+            const needs = {};
+            missions.forEach(m => {
+                needs[m.id] = {};
+                slots.forEach(s => {
+                    if (s.day === 'Vendredi') {
+                        needs[m.id][s.id] = (m.id === 'm4' || m.id === 'm2') ? 2 : 1;
+                    } else {
+                        needs[m.id][s.id] = (m.id === 'm1' || m.id === 'm3') ? 2 : 1;
+                    }
+                });
+            });
+
+            const friSlots = slots.filter(s => s.day === 'Vendredi').map(s => s.id);
+            const satSlots = slots.filter(s => s.day === 'Samedi').map(s => s.id);
+            const sunSlots = slots.filter(s => s.day === 'Dimanche').map(s => s.id);
+
+            const evt = {
+                id: 'evt-weekend-1',
+                name: 'Grand Tournoi Week-end du Club',
+                date: 'Vendredi 12 au Dimanche 14 Juin 2026',
+                location: 'Complexe Sportif Jean Moulin',
+                defaultDuration: 90,
+                daySchedules,
+                isValidated: false,
+                slots,
+                missions,
+                needs,
+                volunteers: [
+                    {
+                        id: 'v-lucas',
+                        firstName: 'Lucas',
+                        lastName: 'Martin',
+                        email: 'lucas.martin@exemple.fr',
+                        phone: '06 14 25 36 47',
+                        availableSlots: [
+                            ...friSlots.slice(0, 2),
+                            ...satSlots.slice(1, 5),
+                            ...sunSlots.slice(2, 5)
+                        ],
+                        missionPrefs: ['m3', 'm4', 'm1'],
+                        sheetSent: false
+                    },
+                    {
+                        id: 'v-sophie',
+                        firstName: 'Sophie',
+                        lastName: 'Bernard',
+                        email: 'sophie.bernard@exemple.fr',
+                        phone: '06 98 76 54 32',
+                        availableSlots: [
+                            ...friSlots.slice(1, 3),
+                            ...satSlots.slice(3, 7),
+                            ...sunSlots.slice(4, 8)
+                        ],
+                        missionPrefs: ['m1', 'm2', 'm4', 'm3'],
+                        sheetSent: false
+                    },
+                    {
+                        id: 'v-thomas',
+                        firstName: 'Thomas',
+                        lastName: 'Petit',
+                        email: 'thomas.petit@exemple.fr',
+                        phone: '07 11 22 33 44',
+                        availableSlots: [
+                            ...satSlots.slice(0, 4),
+                            ...sunSlots.slice(0, 4)
+                        ],
+                        missionPrefs: ['m4', 'm3', 'm1', 'm2'],
+                        sheetSent: false
+                    },
+                    {
+                        id: 'v-claire',
+                        firstName: 'Claire',
+                        lastName: 'Dubois',
+                        email: 'claire.dubois@exemple.fr',
+                        phone: '06 55 44 33 22',
+                        availableSlots: [
+                            ...friSlots.slice(0, 3),
+                            ...satSlots.slice(2, 6),
+                            ...sunSlots.slice(1, 5)
+                        ],
+                        missionPrefs: ['m2', 'm1', 'm3', 'm4'],
+                        sheetSent: false
+                    },
+                    {
+                        id: 'v-hugo',
+                        firstName: 'Hugo',
+                        lastName: 'Lefèvre',
+                        email: 'hugo.lefevre@exemple.fr',
+                        phone: '06 88 77 66 55',
+                        availableSlots: [
+                            ...friSlots.slice(0, 2),
+                            ...satSlots.slice(4, 8),
+                            ...sunSlots.slice(0, 4)
+                        ],
+                        missionPrefs: ['m3', 'm1', 'm2', 'm4'],
+                        sheetSent: false
+                    }
+                ],
+                assignments: {}
+            };
+
+            runAutoAssignmentAlgorithm(evt, false);
+            if (satSlots.length >= 3) {
+                evt.assignments[satSlots[1]]['m3'] = ['v-lucas'];
+                evt.assignments[satSlots[2]]['m3'] = ['v-lucas'];
+            }
+            if (sunSlots.length >= 4) {
+                evt.assignments[sunSlots[2]]['m1'] = ['v-sophie'];
+                evt.assignments[sunSlots[3]]['m1'] = ['v-sophie'];
+            }
+            if (satSlots.length >= 6) {
+                evt.assignments[satSlots[4]]['m3'] = ['v-hugo'];
+                evt.assignments[satSlots[5]]['m3'] = ['v-hugo'];
+            }
+
+            return evt;
+        }
+
+        const CLUB_LOGO_URL = 'https://www.image2url.com/r2/default/images/1796310855733-70c8d12c-4a08-4a82-aa2b-b90448eadefe.png';
+
+        function renderBcvcPngLogos() {
+            const imgs = document.querySelectorAll('img[data-bcvc-png]');
+            imgs.forEach(img => {
+                img.src = CLUB_LOGO_URL;
+            });
+        }
+
+        // =========================================================
+        // 1. ÉTAT GLOBAL & INITIALISATION
+        // =========================================================
+        let appData = null;
+        let sessionUser = null;
+        let currentVolunteerId = null;
+        let currentVolunteerTab = 'form';
+        let currentAdminTab = 'planning';
+        let selectedDayFilter = 'Vendredi';
+        let formMissionOrder = [];
+        let formExcludedMissions = new Set();
+        let isConfigDirty = false;
+        let confirmCallback = null;
+        let pendingAdminUser = null;
+        let dragState = null;
+
+        window.onload = function () {
+            renderBcvcPngLogos();
+            loadAppData();
+            const evt = getActiveEvent();
+            if (evt && Object.keys(evt.assignments).length === 0) {
+                runAutoAssignmentAlgorithm(evt, false);
+                saveAppData();
+            }
+            renderLoginScreen();
+        };
+
+        function loadAppData() {
+            const defEvt = createDefaultEvent();
+            appData = {
+                activeEventId: defEvt.id,
+                adminCode: DEFAULT_ADMIN_CODE,
+                events: [defEvt]
+            };
+        }
+
+        function saveAppData() {
+            if (window.__bcvcCloud && typeof window.__bcvcCloud.save === 'function') {
+                window.__bcvcCloud.save(appData);
+            }
+        }
+
+        window.getCurrentAppData = function () {
+            return appData;
+        };
+
+        window.applyRemoteState = function (remoteData) {
+            if (!remoteData || !Array.isArray(remoteData.events) || remoteData.events.length === 0) return;
+            const currentSerialized = JSON.stringify(appData);
+            const nextSerialized = JSON.stringify(remoteData);
+            if (currentSerialized === nextSerialized) return;
+
+            const preservedActiveEventId = appData?.activeEventId;
+            appData = remoteData;
+            if (!appData.adminCode) {
+                appData.adminCode = DEFAULT_ADMIN_CODE;
+            }
+            if (preservedActiveEventId && appData.events.some(e => e.id === preservedActiveEventId)) {
+                appData.activeEventId = preservedActiveEventId;
+            }
+
+            if (sessionUser) {
+                renderAll();
+            } else {
+                renderLoginScreen();
+            }
+        };
+
+        function resetDemoData() {
+            showConfirmModal(
+                'Réinitialiser la démonstration',
+                'Voulez-vous restaurer les données initiales du week-end ? Toutes vos modifications seront effacées pour tous les utilisateurs.',
+                () => {
+                    const defEvt = createDefaultEvent();
+                    appData = { activeEventId: defEvt.id, adminCode: DEFAULT_ADMIN_CODE, events: [defEvt] };
+                    runAutoAssignmentAlgorithm(defEvt, false);
+                    saveAppData();
+                    logoutUser();
+                    showToast('Données de démonstration restaurées.', 'info');
+                }
+            );
+        }
+
+        function getActiveEvent() {
+            return appData.events.find(e => e.id === appData.activeEventId) || appData.events[0];
+        }
+
+        // =========================================================
+        // 2. ÉCRAN D'IDENTIFICATION & ROUTAGE AUTOMATIQUE
+        // =========================================================
+        function renderLoginScreen() {
+            document.getElementById('view-login').classList.remove('hidden');
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('flex');
+
+            const wrapper = document.getElementById('login-event-wrapper');
+            const select = document.getElementById('login-event-select');
+            if (appData.events.length > 1) {
+                wrapper.classList.remove('hidden');
+                select.innerHTML = appData.events.map(e =>
+                    `<option value="${e.id}" ${e.id === appData.activeEventId ? 'selected' : ''}>${escapeHtml(e.name)}</option>`
+                ).join('');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        function quickLogin(firstName, lastName) {
+            document.getElementById('login-firstname').value = firstName;
+            document.getElementById('login-lastname').value = lastName;
+            processUserRouting(firstName, lastName);
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('login-firstname').value.trim();
+            const lastName = document.getElementById('login-lastname').value.trim();
+            if (!firstName || !lastName) {
+                showToast('Veuillez renseigner votre prénom et votre nom.', 'error');
+                return;
+            }
+            processUserRouting(firstName, lastName);
+        }
+
+        function processUserRouting(firstName, lastName, bypassAdminCode = false) {
+            const normFirst = firstName.trim().toLowerCase();
+            const normLast = lastName.trim().toLowerCase();
+
+            // 1. Vérifier si l'utilisateur est un Administrateur
+            const isAdmin = ADMIN_USERS.some(a => a.firstName === normFirst && a.lastName === normLast);
+
+            if (isAdmin && !bypassAdminCode) {
+                openAdminCodeModal(capitalizeName(firstName.trim()), capitalizeName(lastName.trim()));
+                return;
+            }
+
+            sessionUser = {
+                firstName: capitalizeName(firstName.trim()),
+                lastName: capitalizeName(lastName.trim()),
+                isAdmin
+            };
+
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('app-shell').classList.add('flex');
+
+            document.getElementById('header-user-greeting').textContent = `${sessionUser.firstName} ${sessionUser.lastName}`;
+            const roleBadge = document.getElementById('header-role-badge');
+
+            if (isAdmin) {
+                roleBadge.textContent = 'Administrateur';
+                roleBadge.className = 'text-[11px] font-bold uppercase tracking-wider bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full';
+                document.getElementById('view-volunteer').classList.add('hidden');
+                document.getElementById('view-admin').classList.remove('hidden');
+                currentAdminTab = 'planning';
+                renderAll();
+                showToast(`Bienvenue dans l'espace Administration, ${sessionUser.firstName} !`, 'info');
+                return;
+            }
+
+            roleBadge.textContent = 'Bénévole';
+            roleBadge.className = 'text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30';
+            document.getElementById('view-admin').classList.add('hidden');
+            document.getElementById('view-volunteer').classList.remove('hidden');
+
+            const evt = getActiveEvent();
+            const existingVol = evt.volunteers.find(v =>
+                v.firstName.trim().toLowerCase() === normFirst &&
+                v.lastName.trim().toLowerCase() === normLast
+            );
+
+            if (existingVol) {
+                currentVolunteerId = existingVol.id;
+                loadVolunteerIntoForm(existingVol);
+                renderAll();
+                switchVolunteerTab('planning');
+                showToast(`Bon retour ${existingVol.firstName} ! Voici le planning de l'événement.`, 'success');
+            } else {
+                currentVolunteerId = null;
+                document.getElementById('volunteer-form').reset();
+                document.getElementById('vol-firstname').value = sessionUser.firstName;
+                document.getElementById('vol-lastname').value = sessionUser.lastName;
+                document.getElementById('vol-submit-label').textContent = 'Enregistrer mes disponibilités et accéder au planning';
+                initFormState();
+                renderAll();
+                switchVolunteerTab('form');
+                showToast(`Bienvenue ${sessionUser.firstName} ! Complétez vos disponibilités pour accéder au planning.`, 'info');
+            }
+        }
+
+        function logoutUser() {
+            sessionUser = null;
+            currentVolunteerId = null;
+            pendingAdminUser = null;
+            document.getElementById('login-firstname').value = '';
+            document.getElementById('login-lastname').value = '';
+            renderLoginScreen();
+        }
+
+        function openAdminCodeModal(firstName, lastName) {
+            pendingAdminUser = { firstName, lastName };
+            document.getElementById('admin-code-modal-user').textContent = `${firstName} ${lastName}`;
+            const input = document.getElementById('admin-code-input');
+            const errEl = document.getElementById('admin-code-error');
+            input.value = '';
+            errEl.classList.add('hidden');
+
+            const modal = document.getElementById('modal-admin-code');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeAdminCodeModal() {
+            const modal = document.getElementById('modal-admin-code');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingAdminUser = null;
+        }
+
+        function handleAdminCodeSubmit(e) {
+            e.preventDefault();
+            if (!pendingAdminUser) return;
+            const entered = document.getElementById('admin-code-input').value.trim();
+            const expected = String(appData.adminCode || DEFAULT_ADMIN_CODE);
+            const errEl = document.getElementById('admin-code-error');
+
+            if (entered !== expected) {
+                errEl.classList.remove('hidden');
+                document.getElementById('admin-code-input').select();
+                return;
+            }
+
+            const { firstName, lastName } = pendingAdminUser;
+            closeAdminCodeModal();
+            processUserRouting(firstName, lastName, true);
+        }
+
+        function updateAdminAccessCode() {
+            const input = document.getElementById('cfg-admin-code');
+            if (!input) return;
+            const newCode = input.value.trim();
+            if (!newCode) {
+                showToast('Le code administrateur ne peut pas être vide.', 'error');
+                return;
+            }
+            appData.adminCode = newCode;
+            saveAppData();
+            showToast('Le code administrateur a été mis à jour.', 'success');
+        }
+
+        function switchActiveEvent(eventId) {
+            appData.activeEventId = eventId;
+            saveAppData();
+            if (sessionUser) {
+                processUserRouting(sessionUser.firstName, sessionUser.lastName, sessionUser.isAdmin);
+            } else {
+                renderLoginScreen();
+            }
+        }
+
+        // =========================================================
+        // 3. NAVIGATION INTERNE & BANNERS
+        // =========================================================
+        function switchVolunteerTab(tab) {
+            currentVolunteerTab = tab;
+            const tabForm = document.getElementById('vol-tab-form');
+            const tabPlan = document.getElementById('vol-tab-planning');
+            const contentForm = document.getElementById('vol-content-form');
+            const contentPlan = document.getElementById('vol-content-planning');
+
+            if (tab === 'form') {
+                tabForm.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-club-600 text-white shadow-sm';
+                tabPlan.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200';
+                contentForm.classList.remove('hidden');
+                contentPlan.classList.add('hidden');
+                renderVolunteerForm();
+            } else {
+                if (!currentVolunteerId) {
+                    showToast('Veuillez d’abord valider votre questionnaire de disponibilité.', 'error');
+                    return;
+                }
+                tabPlan.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-club-600 text-white shadow-sm';
+                tabForm.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200';
+                contentPlan.classList.remove('hidden');
+                contentForm.classList.add('hidden');
+                renderVolunteerPlanningView();
+            }
+        }
+
+        function switchAdminTab(tab) {
+            currentAdminTab = tab;
+            ['planning', 'responses', 'config', 'sheets'].forEach(t => {
+                const btn = document.getElementById(`admin-tab-${t}`);
+                const content = document.getElementById(`admin-content-${t}`);
+                if (!btn || !content) return;
+                if (t === tab) {
+                    btn.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-club-600 text-white shadow-sm';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-zinc-700 hover:bg-club-50 hover:text-club-700';
+                    content.classList.add('hidden');
+                }
+            });
+            renderAdminViews();
+        }
+
+        function setDayFilter(day) {
+            selectedDayFilter = day;
+            if (sessionUser?.isAdmin) {
+                renderAdminViews();
+            } else {
+                renderVolunteerPlanningView();
+            }
+        }
+
+        function renderAll() {
+            renderEventSelectorAndBanner();
+            if (!sessionUser) return;
+
+            if (sessionUser.isAdmin) {
+                renderAdminViews();
+            } else {
+                const pill = document.getElementById('vol-status-pill');
+                pill.innerHTML = currentVolunteerId
+                    ? `<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i> Questionnaire enregistré</span>`
+                    : `<span class="text-amber-600"><i class="fa-solid fa-clock mr-1"></i> Inscription en cours</span>`;
+
+                renderVolunteerForm();
+                if (currentVolunteerTab === 'planning' && currentVolunteerId) {
+                    renderVolunteerPlanningView();
+                }
+            }
+        }
+
+        function renderEventSelectorAndBanner() {
+            const select = document.getElementById('global-event-select');
+            select.innerHTML = appData.events.map(e =>
+                `<option value="${e.id}" ${e.id === appData.activeEventId ? 'selected' : ''}>${escapeHtml(e.name)}</option>`
+            ).join('');
+
+            const evt = getActiveEvent();
+            const banner = document.getElementById('event-banner');
+            const statusBadge = evt.isValidated
+                ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-zinc-900 text-white border border-zinc-900"><i class="fa-solid fa-circle-check text-club-400"></i> Planning Officiel Validé</span>`
+                : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-club-50 text-club-700 border border-club-200"><i class="fa-solid fa-pen-ruler"></i> Planning en préparation</span>`;
+
+            banner.innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs sm:text-sm">
+                        <span class="font-bold text-zinc-900 text-sm sm:text-base">${escapeHtml(evt.name)}</span>
+                        <span class="text-zinc-600 flex items-center gap-1.5"><i class="fa-regular fa-calendar text-club-600"></i> ${escapeHtml(evt.date)}</span>
+                        <span class="text-zinc-600 flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-club-600"></i> ${escapeHtml(evt.location)}</span>
+                        <span class="text-zinc-600 flex items-center gap-1.5"><i class="fa-regular fa-clock text-club-600"></i> Créneaux de ${formatDurationLabel(evt.defaultDuration)}</span>
+                    </div>
+                    <div>${statusBadge}</div>
+                </div>
+            `;
+        }
+
+        function renderDayTabs(containerId, activeDay) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = DAYS_ORDER.map(day => {
+                const isActive = day === activeDay;
+                return `
+                    <button type="button" onclick="setDayFilter('${day}')"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                            isActive
+                                ? 'bg-club-600 text-white shadow-2xs'
+                                : 'bg-white text-zinc-700 border border-zinc-200 hover:bg-club-50 hover:text-club-700'
+                        }">
+                        ${day}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // =========================================================
+        // 4. QUESTIONNAIRE BÉNÉVOLE (MAX 4/JOUR & MAX 4 CONSÉCUTIFS)
+        // =========================================================
+        function initFormState() {
+            const evt = getActiveEvent();
+            formMissionOrder = evt.missions.map(m => m.id);
+            formExcludedMissions = new Set();
+        }
+
+        function loadVolunteerIntoForm(vol) {
+            const evt = getActiveEvent();
+            document.getElementById('vol-firstname').value = vol.firstName || '';
+            document.getElementById('vol-lastname').value = vol.lastName || '';
+            document.getElementById('vol-email').value = vol.email || '';
+            document.getElementById('vol-phone').value = vol.phone || '';
+            document.getElementById('vol-submit-label').textContent = 'Mettre à jour mes disponibilités et voir le planning';
+
+            const allMissionIds = evt.missions.map(m => m.id);
+            const prefs = Array.isArray(vol.missionPrefs) ? vol.missionPrefs.filter(id => allMissionIds.includes(id)) : [];
+            const remaining = allMissionIds.filter(id => !prefs.includes(id));
+
+            formMissionOrder = [...prefs, ...remaining];
+            formExcludedMissions = new Set(remaining);
+        }
+
+        function getSelectedSlotsFromDom() {
+            const checked = [];
+            document.querySelectorAll('.vol-slot-checkbox:checked').forEach(cb => {
+                checked.push(cb.value);
+            });
+            return checked;
+        }
+
+        function getMaxConsecutiveCount(daySlots, selectedSet) {
+            let maxRun = 0;
+            let currentRun = 0;
+            daySlots.forEach(slot => {
+                if (selectedSet.has(slot.id)) {
+                    currentRun += 1;
+                    if (currentRun > maxRun) maxRun = currentRun;
+                } else {
+                    currentRun = 0;
+                }
+            });
+            return maxRun;
+        }
+
+        function onVolunteerSlotToggle(slotId) {
+            const evt = getActiveEvent();
+            const targetSlot = evt.slots.find(s => s.id === slotId);
+            if (!targetSlot) return;
+
+            const checkbox = document.getElementById(`slot-cb-${slotId}`);
+            if (!checkbox) return;
+
+            const selectedSet = new Set(getSelectedSlotsFromDom());
+            const daySlots = evt.slots.filter(s => s.day === targetSlot.day);
+            const dayCount = daySlots.filter(s => selectedSet.has(s.id)).length;
+            const maxConsec = getMaxConsecutiveCount(daySlots, selectedSet);
+
+            if (checkbox.checked && (dayCount > 4 || maxConsec > 4)) {
+                checkbox.checked = false;
+                showToast(
+                    dayCount > 4
+                        ? `Maximum 4 créneaux autorisés le ${targetSlot.day}.`
+                        : `Maximum 4 créneaux consécutifs autorisés le ${targetSlot.day}.`,
+                    'error'
+                );
+                return;
+            }
+
+            renderVolunteerSlotsSection(getSelectedSlotsFromDom());
+        }
+
+        function renderVolunteerSlotsSection(preselectedIds = null) {
+            const evt = getActiveEvent();
+            const container = document.getElementById('vol-slots-container');
+            if (!container) return;
+
+            const selectedSet = new Set(
+                preselectedIds !== null
+                    ? preselectedIds
+                    : (currentVolunteerId
+                        ? (evt.volunteers.find(v => v.id === currentVolunteerId)?.availableSlots || [])
+                        : getSelectedSlotsFromDom())
+            );
+
+            container.innerHTML = DAYS_ORDER.map(day => {
+                const daySlots = evt.slots.filter(s => s.day === day);
+                const dayCount = daySlots.filter(s => selectedSet.has(s.id)).length;
+                const maxConsec = getMaxConsecutiveCount(daySlots, selectedSet);
+
+                return `
+                    <div class="p-4 rounded-2xl border border-zinc-200 bg-zinc-50/60 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-zinc-900">${day}</span>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="px-2.5 py-0.5 rounded-full font-bold ${dayCount >= 4 ? 'bg-club-600 text-white' : 'bg-white text-zinc-800 border border-zinc-200'}">
+                                    ${dayCount} / 4 créneaux
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full font-semibold bg-white text-zinc-600 border border-zinc-200">
+                                    Suite max : ${maxConsec}/4
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            ${daySlots.map((slot, idx) => {
+                                const isChecked = selectedSet.has(slot.id);
+                                const testSet = new Set(selectedSet);
+                                testSet.add(slot.id);
+                                const wouldExceedDay = !isChecked && daySlots.filter(s => testSet.has(s.id)).length > 4;
+                                const wouldExceedConsec = !isChecked && getMaxConsecutiveCount(daySlots, testSet) > 4;
+                                const isDisabled = wouldExceedDay || wouldExceedConsec;
+
+                                return `
+                                    <label for="slot-cb-${slot.id}" class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-semibold transition select-none ${
+                                        isChecked
+                                            ? 'bg-club-600 text-white border-club-600 shadow-2xs cursor-pointer'
+                                            : isDisabled
+                                                ? 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed opacity-70'
+                                                : 'bg-white text-zinc-800 border-zinc-200 hover:border-club-400 hover:bg-club-50/60 cursor-pointer'
+                                    }">
+                                        <span class="flex items-center gap-2">
+                                            <input type="checkbox" id="slot-cb-${slot.id}" value="${slot.id}"
+                                                class="vol-slot-checkbox sr-only"
+                                                ${isChecked ? 'checked' : ''}
+                                                ${isDisabled ? 'disabled' : ''}
+                                                onchange="onVolunteerSlotToggle('${slot.id}')">
+                                            <i class="fa-regular ${isChecked ? 'fa-square-check' : 'fa-square'} text-sm"></i>
+                                            <span>${slot.start} - ${slot.end}</span>
+                                        </span>
+                                        <span class="text-[10px] opacity-80">#${idx + 1}</span>
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function moveMissionPref(missionId, delta) {
+            const idx = formMissionOrder.indexOf(missionId);
+            if (idx === -1) return;
+            const targetIdx = idx + delta;
+            if (targetIdx < 0 || targetIdx >= formMissionOrder.length) return;
+            const copy = [...formMissionOrder];
+            const [moved] = copy.splice(idx, 1);
+            copy.splice(targetIdx, 0, moved);
+            formMissionOrder = copy;
+            renderVolunteerMissionsRanking();
+        }
+
+        function toggleExcludeMissionPref(missionId) {
+            if (formExcludedMissions.has(missionId)) {
+                formExcludedMissions.delete(missionId);
+            } else {
+                const activeCount = formMissionOrder.filter(id => !formExcludedMissions.has(id)).length;
+                if (activeCount <= 1) {
+                    showToast('Conservez au moins une mission souhaitée.', 'error');
+                    return;
+                }
+                formExcludedMissions.add(missionId);
+            }
+            renderVolunteerMissionsRanking();
+        }
+
+        function renderVolunteerMissionsRanking() {
+            const evt = getActiveEvent();
+            const container = document.getElementById('vol-missions-ranking');
+            if (!container) return;
+
+            if (formMissionOrder.length === 0) {
+                initFormState();
+            }
+
+            let activeRank = 0;
+            container.innerHTML = formMissionOrder.map((mId, idx) => {
+                const mission = evt.missions.find(m => m.id === mId);
+                if (!mission) return '';
+                const isExcluded = formExcludedMissions.has(mId);
+                if (!isExcluded) activeRank += 1;
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${
+                        isExcluded ? 'bg-zinc-100 border-zinc-200 opacity-65' : 'bg-white border-zinc-200 hover:border-club-300'
+                    }">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-7 h-7 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 ${
+                                isExcluded
+                                    ? 'bg-zinc-300 text-zinc-600'
+                                    : activeRank === 1
+                                        ? 'bg-club-600 text-white'
+                                        : 'bg-club-50 text-club-700 border border-club-200'
+                            }">
+                                ${isExcluded ? '—' : `#${activeRank}`}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-zinc-900 truncate">${escapeHtml(mission.name)}</div>
+                                <div class="text-xs text-zinc-500 truncate">${escapeHtml(mission.description || '')}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="moveMissionPref('${mId}', -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-35 text-xs text-zinc-700" title="Monter">
+                                <i class="fa-solid fa-chevron-up"></i>
+                            </button>
+                            <button type="button" onclick="moveMissionPref('${mId}', 1)" ${idx === formMissionOrder.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-35 text-xs text-zinc-700" title="Descendre">
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                            <button type="button" onclick="toggleExcludeMissionPref('${mId}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                                isExcluded
+                                    ? 'bg-club-600 text-white border-club-600'
+                                    : 'bg-white text-zinc-600 border-zinc-200 hover:bg-club-50 hover:text-club-700'
+                            }">
+                                ${isExcluded ? 'Réintégrer' : 'Exclure'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderVolunteerForm() {
+            const evt = getActiveEvent();
+            const durLabel = document.getElementById('info-slot-duration');
+            if (durLabel) durLabel.textContent = formatDurationLabel(evt.defaultDuration);
+
+            const descBox = document.getElementById('vol-missions-descriptions');
+            if (descBox) {
+                descBox.innerHTML = evt.missions.map(m => `
+                    <div class="p-2.5 rounded-xl bg-zinc-50 border border-zinc-200">
+                        <div class="font-bold text-xs text-zinc-900">${escapeHtml(m.name)}</div>
+                        <div class="text-[11px] text-zinc-600 mt-0.5">${escapeHtml(m.description || '')}</div>
+                    </div>
+                `).join('');
+            }
+
+            renderVolunteerSlotsSection();
+            renderVolunteerMissionsRanking();
+        }
+
+        function handleVolunteerSubmit(e) {
+            e.preventDefault();
+            const evt = getActiveEvent();
+
+            const firstName = capitalizeName(document.getElementById('vol-firstname').value.trim());
+            const lastName = capitalizeName(document.getElementById('vol-lastname').value.trim());
+            const email = document.getElementById('vol-email').value.trim();
+            const phone = document.getElementById('vol-phone').value.trim();
+            const selectedSlots = getSelectedSlotsFromDom();
+
+            if (!firstName || !lastName) {
+                showToast('Veuillez renseigner votre prénom et votre nom.', 'error');
+                return;
+            }
+
+            if (selectedSlots.length === 0) {
+                showToast('Veuillez cocher au moins un créneau de disponibilité.', 'error');
+                return;
+            }
+
+            const selectedSet = new Set(selectedSlots);
+            for (const day of DAYS_ORDER) {
+                const daySlots = evt.slots.filter(s => s.day === day);
+                const dayCount = daySlots.filter(s => selectedSet.has(s.id)).length;
+                const maxConsec = getMaxConsecutiveCount(daySlots, selectedSet);
+                if (dayCount > 4 || maxConsec > 4) {
+                    showToast(`Contrainte dépassée le ${day} (max 4 créneaux et 4 consécutifs).`, 'error');
+                    return;
+                }
+            }
+
+            const missionPrefs = formMissionOrder.filter(id => !formExcludedMissions.has(id));
+            if (missionPrefs.length === 0) {
+                missionPrefs.push(...evt.missions.map(m => m.id));
+            }
+
+            let vol = currentVolunteerId
+                ? evt.volunteers.find(v => v.id === currentVolunteerId)
+                : evt.volunteers.find(v =>
+                    v.firstName.trim().toLowerCase() === firstName.toLowerCase() &&
+                    v.lastName.trim().toLowerCase() === lastName.toLowerCase()
+                );
+
+            if (vol) {
+                vol.firstName = firstName;
+                vol.lastName = lastName;
+                vol.email = email;
+                vol.phone = phone;
+                vol.availableSlots = selectedSlots;
+                vol.missionPrefs = missionPrefs;
+                vol.sheetSent = false;
+            } else {
+                vol = {
+                    id: `v-${Date.now()}`,
+                    firstName,
+                    lastName,
+                    email,
+                    phone,
+                    availableSlots: selectedSlots,
+                    missionPrefs,
+                    sheetSent: false
+                };
+                evt.volunteers.push(vol);
+            }
+
+            currentVolunteerId = vol.id;
+            sessionUser = { firstName, lastName, isAdmin: false };
+            document.getElementById('header-user-greeting').textContent = `${firstName} ${lastName}`;
+
+            if (!evt.isValidated) {
+                runAutoAssignmentAlgorithm(evt, false);
+            }
+
+            saveAppData();
+            renderAll();
+            switchVolunteerTab('planning');
+            showToast('Vos disponibilités ont bien été enregistrées !', 'success');
+        }
+
+        // =========================================================
+        // 6. ALGORITHME D'AFFECTATION AUTOMATIQUE & HELPERS PLANNING
+        // =========================================================
+        function getVolunteerAssignments(evt, volunteerId) {
+            const list = [];
+            evt.slots.forEach(slot => {
+                const slotAssign = evt.assignments[slot.id];
+                if (!slotAssign) return;
+                evt.missions.forEach(mission => {
+                    const ids = slotAssign[mission.id] || [];
+                    if (ids.includes(volunteerId)) {
+                        list.push({ slot, mission });
+                    }
+                });
+            });
+            return list;
+        }
+
+        function groupConsecutiveVolunteerBlocks(evt, rawAssignments) {
+            if (!Array.isArray(rawAssignments) || rawAssignments.length === 0) return [];
+
+            const sorted = [...rawAssignments].sort((a, b) => {
+                const dayDiff = DAYS_ORDER.indexOf(a.slot.day) - DAYS_ORDER.indexOf(b.slot.day);
+                if (dayDiff !== 0) return dayDiff;
+                const mDiff = a.mission.name.localeCompare(b.mission.name);
+                if (mDiff !== 0) return mDiff;
+                return timeToMinutes(a.slot.start) - timeToMinutes(b.slot.start);
+            });
+
+            const blocks = [];
+            sorted.forEach(item => {
+                const prev = blocks[blocks.length - 1];
+                const isConsecutive =
+                    prev &&
+                    prev.day === item.slot.day &&
+                    prev.mission.id === item.mission.id &&
+                    timeToMinutes(prev.end) === timeToMinutes(item.slot.start);
+
+                if (isConsecutive) {
+                    prev.end = item.slot.end;
+                    prev.slotCount += 1;
+                } else {
+                    blocks.push({
+                        day: item.slot.day,
+                        start: item.slot.start,
+                        end: item.slot.end,
+                        mission: item.mission,
+                        slotCount: 1
+                    });
+                }
+            });
+
+            return blocks;
+        }
+
+        function runAutoAssignmentAlgorithm(evt, notify = true) {
+            evt.assignments = {};
+            const loadByVolunteer = {};
+            evt.volunteers.forEach(v => {
+                loadByVolunteer[v.id] = 0;
+            });
+
+            evt.slots.forEach(slot => {
+                evt.assignments[slot.id] = {};
+                const assignedOnThisSlot = new Set();
+
+                evt.missions.forEach(mission => {
+                    const need = (evt.needs[mission.id] && evt.needs[mission.id][slot.id]) || 0;
+                    evt.assignments[slot.id][mission.id] = [];
+                    if (need <= 0) return;
+
+                    const candidates = evt.volunteers
+                        .filter(v => v.availableSlots.includes(slot.id) && !assignedOnThisSlot.has(v.id))
+                        .map(v => {
+                            const prefIdx = v.missionPrefs.indexOf(mission.id);
+                            const prefScore = prefIdx === -1 ? -50 : (20 - prefIdx * 5);
+                            const prevSlot = evt.slots.find(s =>
+                                s.day === slot.day && timeToMinutes(s.end) === timeToMinutes(slot.start)
+                            );
+                            const prevSameMission = prevSlot &&
+                                Array.isArray(evt.assignments[prevSlot.id]?.[mission.id]) &&
+                                evt.assignments[prevSlot.id][mission.id].includes(v.id);
+                            const continuityBonus = prevSameMission ? 6 : 0;
+                            const loadPenalty = (loadByVolunteer[v.id] || 0) * 4;
+
+                            return {
+                                vol: v,
+                                score: prefScore + continuityBonus - loadPenalty
+                            };
+                        })
+                        .sort((a, b) => b.score - a.score);
+
+                    for (let i = 0; i < need && i < candidates.length; i++) {
+                        const chosen = candidates[i].vol;
+                        evt.assignments[slot.id][mission.id].push(chosen.id);
+                        assignedOnThisSlot.add(chosen.id);
+                        loadByVolunteer[chosen.id] = (loadByVolunteer[chosen.id] || 0) + 1;
+                    }
+                });
+            });
+
+            if (notify) {
+                saveAppData();
+                renderAdminViews();
+                showToast('Planning rempli automatiquement selon les disponibilités et préférences.', 'success');
+            }
+        }
+
+        function autoAssignPlanning() {
+            const evt = getActiveEvent();
+            if (!evt) return;
+            runAutoAssignmentAlgorithm(evt, true);
+        }
+
+        function clearPlanningAssignments() {
+            const evt = getActiveEvent();
+            showConfirmModal(
+                'Vider le planning',
+                'Voulez-vous supprimer toutes les affectations actuelles de ce planning ?',
+                () => {
+                    evt.assignments = {};
+                    evt.isValidated = false;
+                    saveAppData();
+                    renderAdminViews();
+                    showToast('Toutes les affectations ont été retirées.', 'info');
+                }
+            );
+        }
+
+        function toggleValidatePlanning() {
+            const evt = getActiveEvent();
+            evt.isValidated = !evt.isValidated;
+            saveAppData();
+            renderAll();
+            showToast(
+                evt.isValidated
+                    ? 'Planning validé ! Les fiches de poste peuvent maintenant être envoyées.'
+                    : 'Planning repassé en mode brouillon.',
+                'success'
+            );
+        }
+
+        function removeAssignment(slotId, missionId, volunteerId) {
+            const evt = getActiveEvent();
+            if (!evt.assignments[slotId] || !evt.assignments[slotId][missionId]) return;
+            evt.assignments[slotId][missionId] = evt.assignments[slotId][missionId].filter(id => id !== volunteerId);
+            saveAppData();
+            renderAdminPlanningTab();
+            showToast('Affectation retirée.', 'info');
+        }
+
+        let modalAssignContext = null;
+        function openManualAssignModal(slotId, missionId) {
+            const evt = getActiveEvent();
+            const slot = evt.slots.find(s => s.id === slotId);
+            const mission = evt.missions.find(m => m.id === missionId);
+            if (!slot || !mission) return;
+
+            modalAssignContext = { slotId, missionId };
+            document.getElementById('modal-assign-subtitle').textContent =
+                `${mission.name} • ${slot.day} ${slot.start} - ${slot.end}`;
+
+            const currentAssigned = (evt.assignments[slotId] && evt.assignments[slotId][missionId]) || [];
+            const sortedVols = [...evt.volunteers].sort((a, b) => {
+                const aAvail = a.availableSlots.includes(slotId) ? 1 : 0;
+                const bAvail = b.availableSlots.includes(slotId) ? 1 : 0;
+                if (bAvail !== aAvail) return bAvail - aAvail;
+                const aRank = a.missionPrefs.indexOf(missionId);
+                const bRank = b.missionPrefs.indexOf(missionId);
+                const aScore = aRank === -1 ? 99 : aRank;
+                const bScore = bRank === -1 ? 99 : bRank;
+                return aScore - bScore;
+            });
+
+            const listEl = document.getElementById('modal-assign-list');
+            listEl.innerHTML = sortedVols.map(v => {
+                const isAlready = currentAssigned.includes(v.id);
+                const isAvail = v.availableSlots.includes(slotId);
+                const rank = v.missionPrefs.indexOf(missionId);
+                const load = getVolunteerAssignments(evt, v.id).length;
+
+                return `
+                    <div class="p-3 flex items-center justify-between gap-3 hover:bg-zinc-50">
+                        <div>
+                            <div class="text-sm font-bold text-zinc-900 flex items-center gap-2">
+                                <span>${escapeHtml(v.firstName)} ${escapeHtml(v.lastName)}</span>
+                                <span class="text-[11px] font-semibold text-zinc-500">(${load} créneau${load > 1 ? 'x' : ''})</span>
+                            </div>
+                            <div class="text-xs flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span class="${isAvail ? 'text-emerald-700 font-semibold' : 'text-amber-700'}">
+                                    ${isAvail ? 'Disponible' : 'Hors dispo déclarée'}
+                                </span>
+                                ${rank !== -1 ? `<span class="text-club-600 font-semibold">• Choix #${rank + 1}</span>` : ''}
+                            </div>
+                        </div>
+                        <button onclick="confirmManualAssign('${v.id}')" ${isAlready ? 'disabled' : ''}
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                                isAlready
+                                    ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
+                                    : 'bg-club-600 hover:bg-club-700 text-white'
+                            }">
+                            ${isAlready ? 'Déjà affecté' : 'Affecter'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const modal = document.getElementById('modal-manual-assign');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function confirmManualAssign(volunteerId) {
+            if (!modalAssignContext) return;
+            const { slotId, missionId } = modalAssignContext;
+            const evt = getActiveEvent();
+
+            if (!evt.assignments[slotId]) evt.assignments[slotId] = {};
+            if (!evt.assignments[slotId][missionId]) evt.assignments[slotId][missionId] = [];
+
+            Object.keys(evt.assignments[slotId]).forEach(mId => {
+                evt.assignments[slotId][mId] = evt.assignments[slotId][mId].filter(id => id !== volunteerId);
+            });
+
+            evt.assignments[slotId][missionId].push(volunteerId);
+            saveAppData();
+            closeManualAssignModal();
+            renderAdminPlanningTab();
+            showToast('Bénévole affecté sur le créneau.', 'success');
+        }
+
+        function closeManualAssignModal() {
+            const modal = document.getElementById('modal-manual-assign');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalAssignContext = null;
+        }
+
+        // =========================================================
+        // 7. VUES PLANNING (BÉNÉVOLE LECTURE SEULE & ADMIN DRAG/DROP)
+        // =========================================================
+        function renderVolunteerPlanningView() {
+            const evt = getActiveEvent();
+            const vol = evt.volunteers.find(v => v.id === currentVolunteerId);
+            if (!vol) return;
+
+            document.getElementById('vol-display-name').textContent = `${vol.firstName} ${vol.lastName}`;
+            const badge = document.getElementById('vol-planning-status-badge');
+            if (badge) {
+                badge.innerHTML = evt.isValidated
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-900 text-white"><i class="fa-solid fa-circle-check text-club-400"></i> Planning validé</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-club-50 text-club-700 border border-club-200">Brouillon en cours</span>`;
+            }
+
+            const rawTasks = getVolunteerAssignments(evt, vol.id);
+            const blocks = groupConsecutiveVolunteerBlocks(evt, rawTasks);
+            const totalMin = rawTasks.reduce((acc, t) => acc + getSlotMinutes(t.slot.start, t.slot.end), 0);
+
+            const summaryEl = document.getElementById('vol-personal-summary');
+            if (summaryEl) {
+                if (blocks.length === 0) {
+                    summaryEl.innerHTML = `<p class="text-sm text-zinc-700">Vous n'avez pas encore de créneau affecté sur le planning actuel.</p>`;
+                } else {
+                    summaryEl.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-club-700">Vos affectations (${formatDurationLabel(totalMin)})</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${blocks.map(b => `
+                                <span class="px-3 py-1.5 rounded-xl bg-white border border-club-200 text-xs font-semibold text-zinc-900 shadow-2xs">
+                                    <strong>${b.day}</strong> ${b.start}-${b.end} • <span class="text-club-700 font-bold">${escapeHtml(b.mission.name)}</span>
+                                </span>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            }
+
+            renderDayTabs('vol-day-tabs', selectedDayFilter);
+            const table = document.getElementById('vol-readonly-table');
+            if (!table) return;
+
+            const daySlots = evt.slots.filter(s => s.day === selectedDayFilter);
+            let html = `
+                <thead>
+                    <tr class="bg-club-600 text-white text-xs font-bold uppercase">
+                        <th class="py-3 px-4 min-w-[130px]">Créneau</th>
+                        ${evt.missions.map(m => `<th class="py-3 px-4 min-w-[170px]">${escapeHtml(m.name)}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 text-xs">
+            `;
+
+            daySlots.forEach(slot => {
+                html += `<tr>
+                    <td class="py-3 px-4 font-bold text-zinc-900 bg-zinc-50/70 whitespace-nowrap">${slot.start} - ${slot.end}</td>
+                    ${evt.missions.map(m => {
+                        const ids = (evt.assignments[slot.id] && evt.assignments[slot.id][m.id]) || [];
+                        const need = (evt.needs[m.id] && evt.needs[m.id][slot.id]) || 0;
+                        if (need === 0 && ids.length === 0) {
+                            return `<td class="py-3 px-4 text-zinc-300 text-center">—</td>`;
+                        }
+                        return `<td class="py-3 px-4 align-top">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${ids.map(vId => {
+                                    const member = evt.volunteers.find(item => item.id === vId);
+                                    if (!member) return '';
+                                    const isMe = member.id === vol.id;
+                                    return `<span class="px-2.5 py-1 rounded-lg font-semibold ${
+                                        isMe
+                                            ? 'bg-club-600 text-white shadow-2xs'
+                                            : 'bg-zinc-100 text-zinc-800 border border-zinc-200'
+                                    }">${escapeHtml(member.firstName)} ${escapeHtml(member.lastName)}</span>`;
+                                }).join('')}
+                            </div>
+                        </td>`;
+                    }).join('')}
+                </tr>`;
+            });
+
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        function renderAdminViews() {
+            const evt = getActiveEvent();
+            const respBadge = document.getElementById('admin-responses-count-badge');
+            const volBadge = document.getElementById('admin-vol-count-badge');
+            if (respBadge) respBadge.textContent = String(evt.volunteers.length);
+            if (volBadge) volBadge.textContent = String(evt.volunteers.length);
+
+            if (currentAdminTab === 'planning') {
+                renderAdminPlanningTab();
+            } else if (currentAdminTab === 'responses') {
+                renderAdminResponsesTab();
+            } else if (currentAdminTab === 'config') {
+                renderAdminConfigTab();
+            } else if (currentAdminTab === 'sheets') {
+                renderAdminSheetsTab();
+            }
+        }
+
+        function renderAdminPlanningTab() {
+            const evt = getActiveEvent();
+            const statusEl = document.getElementById('admin-status-display');
+            if (statusEl) {
+                statusEl.innerHTML = evt.isValidated
+                    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-zinc-900 text-white"><i class="fa-solid fa-circle-check text-club-400"></i> Validé</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-club-50 text-club-700 border border-club-200">Brouillon</span>`;
+            }
+
+            let totalNeeded = 0;
+            let totalAssigned = 0;
+            evt.slots.forEach(slot => {
+                evt.missions.forEach(mission => {
+                    const need = (evt.needs[mission.id] && evt.needs[mission.id][slot.id]) || 0;
+                    const assignedList = (evt.assignments[slot.id] && evt.assignments[slot.id][mission.id]) || [];
+                    totalNeeded += need;
+                    totalAssigned += Math.min(assignedList.length, need);
+                });
+            });
+
+            const covEl = document.getElementById('admin-coverage-display');
+            if (covEl) covEl.textContent = `${totalAssigned} / ${totalNeeded} postes`;
+
+            const volStatEl = document.getElementById('admin-volunteers-stat');
+            if (volStatEl) volStatEl.textContent = String(evt.volunteers.length);
+
+            const validateBtn = document.getElementById('btn-validate-planning');
+            if (validateBtn) {
+                validateBtn.innerHTML = evt.isValidated
+                    ? `<i class="fa-solid fa-lock-open"></i><span>Déverrouiller le planning</span>`
+                    : `<i class="fa-solid fa-circle-check"></i><span>Valider le planning</span>`;
+            }
+
+            renderAdminDndPool(evt);
+            renderDayTabs('admin-planning-day-tabs', selectedDayFilter);
+            renderAdminPlanningTable(evt);
+        }
+
+        function renderAdminDndPool(evt) {
+            const pool = document.getElementById('admin-dnd-volunteer-pool');
+            if (!pool) return;
+
+            if (evt.volunteers.length === 0) {
+                pool.innerHTML = `<span class="text-xs text-zinc-500">Aucun bénévole inscrit pour le moment.</span>`;
+                return;
+            }
+
+            pool.innerHTML = evt.volunteers.map(v => {
+                const count = getVolunteerAssignments(evt, v.id).length;
+                return `
+                    <div draggable="true"
+                        ondragstart="handleDragStart(event, '${v.id}', null, null)"
+                        ondragend="handleDragEnd(event)"
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-club-600 hover:bg-club-50 text-xs font-bold text-zinc-900 cursor-grab active:cursor-grabbing shadow-2xs transition">
+                        <i class="fa-solid fa-grip-vertical text-zinc-400"></i>
+                        <span>${escapeHtml(v.firstName)} ${escapeHtml(v.lastName)}</span>
+                        <span class="px-1.5 py-0.5 rounded-md bg-club-100 text-club-700 text-[10px] font-extrabold">${count}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAdminPlanningTable(evt) {
+            const table = document.getElementById('admin-planning-table');
+            if (!table) return;
+
+            const daySlots = evt.slots.filter(s => s.day === selectedDayFilter);
+            let html = `
+                <thead>
+                    <tr class="bg-club-600 text-white text-xs font-bold uppercase">
+                        <th class="py-3 px-4 min-w-[130px]">Créneau (${selectedDayFilter})</th>
+                        ${evt.missions.map(m => `<th class="py-3 px-3 min-w-[190px]">${escapeHtml(m.name)}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 text-xs">
+            `;
+
+            daySlots.forEach(slot => {
+                html += `<tr>
+                    <td class="py-3 px-4 font-bold text-zinc-900 bg-zinc-50/70 whitespace-nowrap align-top">
+                        <div>${slot.start} - ${slot.end}</div>
+                        <div class="text-[10px] font-medium text-zinc-400 mt-0.5">${formatDurationLabel(getSlotMinutes(slot.start, slot.end))}</div>
+                    </td>
+                    ${evt.missions.map(m => {
+                        const need = (evt.needs[m.id] && evt.needs[m.id][slot.id]) || 0;
+                        const assignedIds = (evt.assignments[slot.id] && evt.assignments[slot.id][m.id]) || [];
+
+                        let dotClass = 'bg-zinc-300';
+                        if (need > 0 && assignedIds.length >= need) dotClass = 'bg-club-600';
+                        else if (assignedIds.length > 0) dotClass = 'bg-zinc-800';
+
+                        return `
+                            <td data-slot-id="${slot.id}" data-mission-id="${m.id}"
+                                ondragover="handleDragOver(event, '${slot.id}')"
+                                ondragleave="handleDragLeave(event)"
+                                ondrop="handleDropOnCell(event, '${slot.id}', '${m.id}')"
+                                class="p-2.5 align-top border-r border-zinc-100 transition">
+                                <div class="flex items-center justify-between gap-1 mb-2">
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-zinc-700">
+                                        <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+                                        ${assignedIds.length} / ${need}
+                                    </span>
+                                    <button type="button" onclick="openManualAssignModal('${slot.id}', '${m.id}')"
+                                        class="w-6 h-6 rounded-lg bg-zinc-100 hover:bg-club-600 hover:text-white text-zinc-700 flex items-center justify-center transition"
+                                        title="Ajouter manuellement">
+                                        <i class="fa-solid fa-plus text-[10px]"></i>
+                                    </button>
+                                </div>
+                                <div class="space-y-1.5 min-h-[34px]">
+                                    ${assignedIds.map(vId => {
+                                        const member = evt.volunteers.find(item => item.id === vId);
+                                        if (!member) return '';
+                                        const isAvail = member.availableSlots.includes(slot.id);
+                                        return `
+                                            <div draggable="true"
+                                                ondragstart="handleDragStart(event, '${member.id}', '${slot.id}', '${m.id}')"
+                                                ondragend="handleDragEnd(event)"
+                                                class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-grab active:cursor-grabbing ${
+                                                    isAvail
+                                                        ? 'bg-club-50/80 border-club-200 text-zinc-900'
+                                                        : 'bg-amber-50 border-amber-300 text-amber-950'
+                                                }">
+                                                <span class="truncate" title="${isAvail ? 'Disponible' : 'Hors disponibilité déclarée'}">
+                                                    <i class="fa-solid fa-grip-lines text-zinc-400 mr-1 text-[10px]"></i>
+                                                    ${escapeHtml(member.firstName)} ${escapeHtml(member.lastName)}
+                                                </span>
+                                                <button type="button" onclick="removeAssignment('${slot.id}', '${m.id}', '${member.id}')"
+                                                    class="text-zinc-400 hover:text-club-600 p-0.5" title="Retirer">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </td>
+                        `;
+                    }).join('')}
+                </tr>`;
+            });
+
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        function handleDragStart(event, volunteerId, fromSlotId, fromMissionId) {
+            dragState = {
+                volunteerId,
+                fromSlotId: fromSlotId || null,
+                fromMissionId: fromMissionId || null
+            };
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', volunteerId);
+            }
+            if (event.currentTarget) {
+                event.currentTarget.classList.add('dragging-chip');
+            }
+
+            const evt = getActiveEvent();
+            const vol = evt.volunteers.find(v => v.id === volunteerId);
+            if (vol) {
+                document.querySelectorAll('#admin-planning-table td[data-slot-id]').forEach(td => {
+                    const sId = td.getAttribute('data-slot-id');
+                    if (vol.availableSlots.includes(sId)) {
+                        td.classList.add('drop-target-compatible');
+                    }
+                });
+            }
+        }
+
+        function handleDragEnd(event) {
+            if (event && event.currentTarget) {
+                event.currentTarget.classList.remove('dragging-chip');
+            }
+            document.querySelectorAll('#admin-planning-table td[data-slot-id]').forEach(td => {
+                td.classList.remove('drop-target-active', 'drop-target-compatible');
+            });
+            dragState = null;
+        }
+
+        function handleDragOver(event, slotId) {
+            event.preventDefault();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'move';
+            }
+            const td = event.currentTarget;
+            if (td && !td.classList.contains('drop-target-active')) {
+                document.querySelectorAll('#admin-planning-table td.drop-target-active').forEach(el => {
+                    el.classList.remove('drop-target-active');
+                });
+                td.classList.add('drop-target-active');
+            }
+        }
+
+        function handleDragLeave(event) {
+            const td = event.currentTarget;
+            if (td && !td.contains(event.relatedTarget)) {
+                td.classList.remove('drop-target-active');
+            }
+        }
+
+        function handleDropOnCell(event, targetSlotId, targetMissionId) {
+            event.preventDefault();
+            const td = event.currentTarget;
+            if (td) td.classList.remove('drop-target-active');
+
+            if (!dragState || !dragState.volunteerId) return;
+            const { volunteerId, fromSlotId, fromMissionId } = dragState;
+            const evt = getActiveEvent();
+
+            if (fromSlotId === targetSlotId && fromMissionId === targetMissionId) {
+                handleDragEnd(event);
+                return;
+            }
+
+            if (fromSlotId && fromMissionId && evt.assignments[fromSlotId] && evt.assignments[fromSlotId][fromMissionId]) {
+                evt.assignments[fromSlotId][fromMissionId] = evt.assignments[fromSlotId][fromMissionId].filter(id => id !== volunteerId);
+            }
+
+            if (!evt.assignments[targetSlotId]) evt.assignments[targetSlotId] = {};
+            Object.keys(evt.assignments[targetSlotId]).forEach(mId => {
+                evt.assignments[targetSlotId][mId] = evt.assignments[targetSlotId][mId].filter(id => id !== volunteerId);
+            });
+
+            if (!evt.assignments[targetSlotId][targetMissionId]) {
+                evt.assignments[targetSlotId][targetMissionId] = [];
+            }
+            evt.assignments[targetSlotId][targetMissionId].push(volunteerId);
+
+            saveAppData();
+            handleDragEnd(event);
+            renderAdminPlanningTab();
+            showToast('Planning mis à jour.', 'success');
+        }
+
+        function renderAdminResponsesTab() {
+            const evt = getActiveEvent();
+            const grid = document.getElementById('admin-responses-grid');
+            if (!grid) return;
+
+            const search = (document.getElementById('response-search-input')?.value || '').trim().toLowerCase();
+            const dayFilter = document.getElementById('response-day-filter')?.value || 'ALL';
+
+            const filtered = evt.volunteers.filter(v => {
+                const fullName = `${v.firstName} ${v.lastName} ${v.email || ''} ${v.phone || ''}`.toLowerCase();
+                const matchesSearch = !search || fullName.includes(search);
+                if (!matchesSearch) return false;
+
+                if (dayFilter === 'ALL') return true;
+                return v.availableSlots.some(sId => {
+                    const slot = evt.slots.find(s => s.id === sId);
+                    return slot && slot.day === dayFilter;
+                });
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white p-8 rounded-2xl border border-zinc-200 text-center text-sm text-zinc-500">
+                        Aucune réponse de bénévole ne correspond aux critères sélectionnés.
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(v => {
+                const slotsByDayHtml = DAYS_ORDER.map(day => {
+                    const dayAvailSlots = evt.slots.filter(s => s.day === day && v.availableSlots.includes(s.id));
+                    return `
+                        <div class="p-2.5 rounded-xl bg-zinc-50 border border-zinc-200">
+                            <div class="flex items-center justify-between text-xs font-bold text-zinc-800 mb-1.5">
+                                <span>${day}</span>
+                                <span class="text-club-600">${dayAvailSlots.length} créneau${dayAvailSlots.length > 1 ? 'x' : ''}</span>
+                            </div>
+                            ${dayAvailSlots.length === 0
+                                ? `<div class="text-[11px] text-zinc-400 italic">Indisponible</div>`
+                                : `<div class="flex flex-wrap gap-1">
+                                    ${dayAvailSlots.map(s => `<span class="px-2 py-0.5 rounded-md bg-white border border-zinc-200 text-[11px] font-semibold text-zinc-700">${s.start}-${s.end}</span>`).join('')}
+                                </div>`
+                            }
+                        </div>
+                    `;
+                }).join('');
+
+                const prefsHtml = (v.missionPrefs || []).map((mId, idx) => {
+                    const m = evt.missions.find(item => item.id === mId);
+                    if (!m) return '';
+                    return `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                        idx === 0
+                            ? 'bg-club-600 text-white'
+                            : 'bg-club-50 text-club-700 border border-club-200'
+                    }">#${idx + 1} ${escapeHtml(m.name)}</span>`;
+                }).join('');
+
+                return `
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h4 class="font-bold text-base text-zinc-900">${escapeHtml(v.firstName)} ${escapeHtml(v.lastName)}</h4>
+                                <p class="text-xs text-zinc-500">${escapeHtml(v.email || 'Pas d’email')} • ${escapeHtml(v.phone || 'Pas de téléphone')}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-club-50 text-club-700 border border-club-200">
+                                ${v.availableSlots.length} dispo${v.availableSlots.length > 1 ? 's' : ''}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            ${slotsByDayHtml}
+                        </div>
+
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Ordre de préférence des missions</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${prefsHtml || '<span class="text-xs text-zinc-400 italic">Aucune préférence renseignée</span>'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================
+        // 8. ONGLET ADMIN : CONFIGURATION & BESOINS
+        // =========================================================
+        function markConfigDirty() {
+            isConfigDirty = true;
+            const dot = document.getElementById('unsaved-dot');
+            if (dot) dot.classList.remove('hidden');
+            const status = document.getElementById('config-save-status');
+            if (status) {
+                status.innerHTML = `<span class="text-club-700 font-bold">Modifications non enregistrées</span> — Cliquez sur « Enregistrer les modifications ».`;
+            }
+        }
+
+        function clearConfigDirty() {
+            isConfigDirty = false;
+            const dot = document.getElementById('unsaved-dot');
+            if (dot) dot.classList.add('hidden');
+            const status = document.getElementById('config-save-status');
+            if (status) {
+                status.textContent = 'Toutes les modifications sont enregistrées.';
+            }
+        }
+
+        function renderAdminConfigTab() {
+            const evt = getActiveEvent();
+            document.getElementById('cfg-event-name').value = evt.name || '';
+            document.getElementById('cfg-event-date').value = evt.date || '';
+            document.getElementById('cfg-event-location').value = evt.location || '';
+            document.getElementById('cfg-admin-code').value = appData.adminCode || DEFAULT_ADMIN_CODE;
+            document.getElementById('cfg-gen-duration').value = String(evt.defaultDuration || 90);
+
+            const schedules = evt.daySchedules || {
+                'Vendredi': { start: '18:00', end: '22:30' },
+                'Samedi': { start: '06:30', end: '22:00' },
+                'Dimanche': { start: '06:30', end: '21:30' }
+            };
+            document.getElementById('cfg-fri-start').value = schedules['Vendredi']?.start || '18:00';
+            document.getElementById('cfg-fri-end').value = schedules['Vendredi']?.end || '22:30';
+            document.getElementById('cfg-sat-start').value = schedules['Samedi']?.start || '06:30';
+            document.getElementById('cfg-sat-end').value = schedules['Samedi']?.end || '22:00';
+            document.getElementById('cfg-sun-start').value = schedules['Dimanche']?.start || '06:30';
+            document.getElementById('cfg-sun-end').value = schedules['Dimanche']?.end || '21:30';
+
+            const summaryEl = document.getElementById('cfg-slots-summary');
+            if (summaryEl) {
+                const counts = DAYS_ORDER.map(d => `${d}: ${evt.slots.filter(s => s.day === d).length}`).join(' • ');
+                summaryEl.textContent = `${evt.slots.length} créneaux actifs (${counts})`;
+            }
+
+            renderConfigMissionsList(evt);
+            renderConfigMatrixDayTabs();
+            renderConfigNeedsMatrix(evt);
+        }
+
+        function renderConfigMissionsList(evt) {
+            const list = document.getElementById('cfg-missions-list');
+            if (!list) return;
+
+            list.innerHTML = evt.missions.map(m => `
+                <div class="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/50 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" value="${escapeHtml(m.name)}"
+                            onchange="updateMissionField('${m.id}', 'name', this.value)"
+                            class="flex-grow px-3 py-1.5 rounded-lg border border-zinc-300 bg-white text-sm font-bold text-zinc-900 focus:ring-2 focus:ring-club-600 outline-none">
+                        <button type="button" onclick="deleteMission('${m.id}')" class="p-2 rounded-lg text-zinc-400 hover:text-club-600 hover:bg-club-50 transition" title="Supprimer la mission">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                    <input type="text" value="${escapeHtml(m.description || '')}"
+                        placeholder="Description courte de la mission..."
+                        onchange="updateMissionField('${m.id}', 'description', this.value)"
+                        class="w-full px-3 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs text-zinc-700 focus:ring-2 focus:ring-club-600 outline-none">
+                </div>
+            `).join('');
+        }
+
+        function updateMissionField(missionId, field, value) {
+            const evt = getActiveEvent();
+            const m = evt.missions.find(item => item.id === missionId);
+            if (!m) return;
+            const trimmed = value.trim();
+            if (field === 'name' && !trimmed) return;
+            m[field] = trimmed;
+            markConfigDirty();
+        }
+
+        function addMission() {
+            const input = document.getElementById('cfg-new-mission-name');
+            const name = input.value.trim();
+            if (!name) {
+                showToast('Saisissez un nom de mission.', 'error');
+                return;
+            }
+            const evt = getActiveEvent();
+            const newId = `m-${Date.now()}`;
+            evt.missions.push({
+                id: newId,
+                name,
+                description: 'Mission bénévole sur l’événement.'
+            });
+            evt.needs[newId] = {};
+            evt.slots.forEach(s => {
+                evt.needs[newId][s.id] = 1;
+            });
+            evt.volunteers.forEach(v => {
+                if (!v.missionPrefs.includes(newId)) v.missionPrefs.push(newId);
+            });
+            input.value = '';
+            markConfigDirty();
+            renderAdminConfigTab();
+            showToast(`Mission « ${name} » ajoutée.`, 'success');
+        }
+
+        function deleteMission(missionId) {
+            const evt = getActiveEvent();
+            if (evt.missions.length <= 1) {
+                showToast('Il faut conserver au moins une mission.', 'error');
+                return;
+            }
+            evt.missions = evt.missions.filter(m => m.id !== missionId);
+            delete evt.needs[missionId];
+            evt.volunteers.forEach(v => {
+                v.missionPrefs = v.missionPrefs.filter(id => id !== missionId);
+            });
+            Object.keys(evt.assignments).forEach(sId => {
+                if (evt.assignments[sId]) delete evt.assignments[sId][missionId];
+            });
+            markConfigDirty();
+            renderAdminConfigTab();
+            showToast('Mission supprimée.', 'info');
+        }
+
+        function regenerateMultiDaySlots() {
+            const evt = getActiveEvent();
+            const duration = parseInt(document.getElementById('cfg-gen-duration').value, 10) || 90;
+            const daySchedules = {
+                'Vendredi': {
+                    start: document.getElementById('cfg-fri-start').value || '18:00',
+                    end: document.getElementById('cfg-fri-end').value || '22:30'
+                },
+                'Samedi': {
+                    start: document.getElementById('cfg-sat-start').value || '06:30',
+                    end: document.getElementById('cfg-sat-end').value || '22:00'
+                },
+                'Dimanche': {
+                    start: document.getElementById('cfg-sun-start').value || '06:30',
+                    end: document.getElementById('cfg-sun-end').value || '21:30'
+                }
+            };
+
+            const newSlots = buildSlotsFromSchedule(daySchedules, duration);
+            if (newSlots.length === 0) {
+                showToast('Aucun créneau généré : vérifiez les heures de début et de fin.', 'error');
+                return;
+            }
+
+            const newNeeds = {};
+            evt.missions.forEach(m => {
+                newNeeds[m.id] = {};
+                newSlots.forEach(s => {
+                    newNeeds[m.id][s.id] = (evt.needs[m.id] && typeof evt.needs[m.id][s.id] === 'number')
+                        ? evt.needs[m.id][s.id]
+                        : 1;
+                });
+            });
+
+            const validSlotIds = new Set(newSlots.map(s => s.id));
+            evt.slots = newSlots;
+            evt.daySchedules = daySchedules;
+            evt.defaultDuration = duration;
+            evt.needs = newNeeds;
+            evt.volunteers.forEach(v => {
+                v.availableSlots = v.availableSlots.filter(id => validSlotIds.has(id));
+            });
+            Object.keys(evt.assignments).forEach(sId => {
+                if (!validSlotIds.has(sId)) delete evt.assignments[sId];
+            });
+
+            markConfigDirty();
+            renderAdminConfigTab();
+            showToast(`${newSlots.length} créneaux recalculés sur 3 jours.`, 'success');
+        }
+
+        function renderConfigMatrixDayTabs() {
+            const tabs = document.getElementById('cfg-matrix-day-tabs');
+            if (!tabs) return;
+            tabs.innerHTML = DAYS_ORDER.map(day => {
+                const active = day === selectedDayFilter;
+                return `
+                    <button type="button" onclick="selectedDayFilter='${day}'; renderAdminConfigTab();"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                            active
+                                ? 'bg-club-600 text-white'
+                                : 'bg-zinc-100 text-zinc-700 hover:bg-club-50 hover:text-club-700'
+                        }">
+                        ${day}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderConfigNeedsMatrix(evt) {
+            const table = document.getElementById('cfg-needs-matrix');
+            if (!table) return;
+            const daySlots = evt.slots.filter(s => s.day === selectedDayFilter);
+
+            let html = `
+                <thead>
+                    <tr class="bg-club-600 text-white text-xs font-bold uppercase">
+                        <th class="py-3 px-4 min-w-[180px] sticky left-0 bg-club-600">Mission (${selectedDayFilter})</th>
+                        ${daySlots.map(s => `<th class="py-3 px-2 text-center min-w-[115px]">${s.start} - ${s.end}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 text-sm">
+            `;
+
+            evt.missions.forEach(m => {
+                html += `<tr>
+                    <td class="py-2.5 px-4 font-bold text-zinc-900 sticky left-0 bg-white border-r border-zinc-200">${escapeHtml(m.name)}</td>
+                    ${daySlots.map(s => {
+                        const val = (evt.needs[m.id] && typeof evt.needs[m.id][s.id] === 'number') ? evt.needs[m.id][s.id] : 0;
+                        return `
+                            <td class="py-2 px-2 text-center border-r border-zinc-100">
+                                <input type="number" min="0" max="20" value="${val}"
+                                    onchange="updateNeedValue('${m.id}', '${s.id}', this.value)"
+                                    class="w-14 text-center py-1 rounded-lg border border-zinc-300 text-xs font-bold text-zinc-900 focus:ring-2 focus:ring-club-600 outline-none">
+                            </td>
+                        `;
+                    }).join('')}
+                </tr>`;
+            });
+
+            html += `</tbody>`;
+            table.innerHTML = html;
+        }
+
+        function updateNeedValue(missionId, slotId, rawVal) {
+            const evt = getActiveEvent();
+            const parsed = Math.max(0, Math.min(20, parseInt(rawVal, 10) || 0));
+            if (!evt.needs[missionId]) evt.needs[missionId] = {};
+            evt.needs[missionId][slotId] = parsed;
+            markConfigDirty();
+        }
+
+        function saveEventConfiguration() {
+            const evt = getActiveEvent();
+            const name = document.getElementById('cfg-event-name').value.trim();
+            const date = document.getElementById('cfg-event-date').value.trim();
+            const location = document.getElementById('cfg-event-location').value.trim();
+            const adminCodeInput = document.getElementById('cfg-admin-code');
+
+            if (!name) {
+                showToast('Le nom de l’événement est obligatoire.', 'error');
+                return;
+            }
+
+            if (adminCodeInput) {
+                const newCode = adminCodeInput.value.trim();
+                if (!newCode) {
+                    showToast('Le code administrateur ne peut pas être vide.', 'error');
+                    return;
+                }
+                appData.adminCode = newCode;
+            }
+
+            evt.name = name;
+            evt.date = date || evt.date;
+            evt.location = location || evt.location;
+
+            saveAppData();
+            clearConfigDirty();
+            renderEventSelectorAndBanner();
+            renderAdminConfigTab();
+            showToast('Modifications de l’événement enregistrées !', 'success');
+        }
+
+        function createNewEventPrompt() {
+            const name = prompt('Nom du nouvel événement (ex: Tournoi Jeunes BCVC) :');
+            if (!name || !name.trim()) return;
+
+            const defEvt = createDefaultEvent();
+            defEvt.id = `evt-${Date.now()}`;
+            defEvt.name = name.trim();
+            defEvt.volunteers = [];
+            defEvt.assignments = {};
+            defEvt.isValidated = false;
+
+            appData.events.push(defEvt);
+            appData.activeEventId = defEvt.id;
+            saveAppData();
+            clearConfigDirty();
+            renderAll();
+            showToast(`Événement « ${defEvt.name} » créé.`, 'success');
+        }
+
+        // =========================================================
+        // 9. ONGLET ADMIN : FICHES DE POSTE & ENVOI
+        // =========================================================
+        function renderAdminSheetsTab() {
+            const evt = getActiveEvent();
+            const warning = document.getElementById('sheets-unvalidated-warning');
+            if (warning) {
+                warning.classList.toggle('hidden', Boolean(evt.isValidated));
+            }
+
+            const tbody = document.getElementById('admin-sheets-list');
+            if (!tbody) return;
+
+            if (evt.volunteers.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-8 px-4 text-center text-zinc-500 text-sm">
+                            Aucun bénévole inscrit pour cet événement.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = evt.volunteers.map(v => {
+                const rawTasks = getVolunteerAssignments(evt, v.id);
+                const blocks = groupConsecutiveVolunteerBlocks(evt, rawTasks);
+                const totalMin = rawTasks.reduce((acc, t) => acc + getSlotMinutes(t.slot.start, t.slot.end), 0);
+
+                const blocksHtml = blocks.length === 0
+                    ? `<span class="text-xs text-zinc-400 italic">Aucune affectation</span>`
+                    : `<div class="flex flex-wrap gap-1.5">
+                        ${blocks.map(b => `
+                            <span class="text-xs bg-club-50 border border-club-200 text-zinc-900 px-2.5 py-1 rounded-lg font-medium">
+                                <strong>${b.day}</strong> ${b.start}-${b.end} • <span class="text-club-700 font-bold">${escapeHtml(b.mission.name)}</span>
+                            </span>
+                        `).join('')}
+                    </div>`;
+
+                const statusBadge = v.sheetSent
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check"></i> Envoyée</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-600">En attente</span>`;
+
+                return `
+                    <tr class="hover:bg-zinc-50/70">
+                        <td class="py-3.5 px-4 font-bold text-zinc-900">${escapeHtml(v.firstName)} ${escapeHtml(v.lastName)}</td>
+                        <td class="py-3.5 px-4 text-xs text-zinc-600">
+                            <div>${escapeHtml(v.email || '—')}</div>
+                            <div>${escapeHtml(v.phone || '—')}</div>
+                        </td>
+                        <td class="py-3.5 px-4">${blocksHtml}</td>
+                        <td class="py-3.5 px-4 text-center font-bold text-xs text-zinc-800 whitespace-nowrap">
+                            ${formatDurationLabel(totalMin)}
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${statusBadge}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openJobSheetModal('${v.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 hover:bg-zinc-100 text-zinc-800 transition">
+                                    Aperçu
+                                </button>
+                                <button onclick="sendSingleJobSheet('${v.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-club-600 hover:bg-club-700 text-white transition">
+                                    Envoyer
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function sendSingleJobSheet(volId) {
+            const evt = getActiveEvent();
+            const vol = evt.volunteers.find(v => v.id === volId);
+            if (!vol) return;
+            vol.sheetSent = true;
+            saveAppData();
+            renderAdminSheetsTab();
+            showToast(`Fiche de poste envoyée à ${vol.firstName} ${vol.lastName}.`, 'success');
+        }
+
+        function sendAllJobSheets() {
+            const evt = getActiveEvent();
+            if (evt.volunteers.length === 0) {
+                showToast('Aucun bénévole à notifier.', 'info');
+                return;
+            }
+            evt.volunteers.forEach(v => {
+                v.sheetSent = true;
+            });
+            saveAppData();
+            renderAdminSheetsTab();
+            showToast(`${evt.volunteers.length} fiches de poste générées et envoyées.`, 'success');
+        }
+
+        function closeJobSheetModal() {
+            const modal = document.getElementById('modal-job-sheet');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openJobSheetModal(volunteerId) {
+            const evt = getActiveEvent();
+            const vol = evt.volunteers.find(v => v.id === volunteerId);
+            if (!vol) return;
+
+            const rawTasks = getVolunteerAssignments(evt, vol.id);
+            const blocks = groupConsecutiveVolunteerBlocks(evt, rawTasks);
+            const totalMin = rawTasks.reduce((acc, t) => acc + getSlotMinutes(t.slot.start, t.slot.end), 0);
+
+            document.getElementById('sheet-event-title').textContent = `${evt.name} — ${vol.firstName} ${vol.lastName}`;
+            const bodyEl = document.getElementById('sheet-dynamic-body');
+
+            const blocksRows = blocks.length === 0
+                ? `<p class="text-sm text-zinc-500 italic">Aucune mission affectée pour le moment.</p>`
+                : `<div class="space-y-2.5">
+                    ${blocks.map(b => `
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl border border-club-200 bg-club-50/50">
+                            <div>
+                                <div class="font-bold text-sm text-zinc-900">${escapeHtml(b.mission.name)}</div>
+                                <div class="text-xs text-zinc-600">${escapeHtml(b.mission.description || '')}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs font-extrabold uppercase text-club-700">${b.day}</div>
+                                <div class="text-sm font-bold text-zinc-900">${b.start} - ${b.end}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`;
+
+            bodyEl.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+                    <div>
+                        <span class="text-zinc-400 uppercase font-bold block">Bénévole</span>
+                        <span class="font-bold text-sm text-zinc-900">${escapeHtml(vol.firstName)} ${escapeHtml(vol.lastName)}</span>
+                    </div>
+                    <div>
+                        <span class="text-zinc-400 uppercase font-bold block">Contact</span>
+                        <span class="font-semibold text-zinc-800">${escapeHtml(vol.email || '—')} • ${escapeHtml(vol.phone || '—')}</span>
+                    </div>
+                    <div>
+                        <span class="text-zinc-400 uppercase font-bold block">Temps total prévu</span>
+                        <span class="font-extrabold text-sm text-club-700">${formatDurationLabel(totalMin)}</span>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-zinc-900 mb-2.5">Vos missions & horaires</h4>
+                    ${blocksRows}
+                </div>
+                <div class="text-xs text-zinc-500 pt-2 border-t border-zinc-100 flex justify-between">
+                    <span>${escapeHtml(evt.date)} • ${escapeHtml(evt.location)}</span>
+                    <span class="font-semibold text-club-700">${evt.isValidated ? 'Planning Officiel Validé' : 'Planning en préparation'}</span>
+                </div>
+            `;
+
+            const modal = document.getElementById('modal-job-sheet');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function copySheetText() {
+            const sheetEl = document.getElementById('printable-sheet');
+            if (!sheetEl) return;
+            const text = sheetEl.innerText || '';
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Fiche de poste copiée dans le presse-papiers.', 'success');
+            } catch (e) {
+                showToast('Impossible de copier automatiquement.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function closeConfirmModal(confirmed) {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmed && typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+            confirmCallback = null;
+        }
+    </script>
+</body>
+</html>
