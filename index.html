@@ -138,25 +138,12 @@
                     </button>
                 </form>
 
-                <!-- Accès rapides pour tester facilement -->
+                <!-- Accès rapide Administrateur uniquement -->
                 <div class="pt-4 border-t border-zinc-100">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 text-center mb-2.5">
-                        Accès rapide (Démonstration)
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" onclick="quickLogin('Camille', 'Durand')" class="p-2 rounded-xl border border-zinc-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white">
-                            <div class="text-xs font-bold text-zinc-900">Nouveau</div>
-                            <div class="text-[10px] text-zinc-500 truncate">Camille Durand</div>
-                        </button>
-                        <button type="button" onclick="quickLogin('Lucas', 'Martin')" class="p-2 rounded-xl border border-zinc-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white">
-                            <div class="text-xs font-bold text-club-600">Déjà inscrit</div>
-                            <div class="text-[10px] text-zinc-500 truncate">Lucas Martin</div>
-                        </button>
-                        <button type="button" onclick="quickLogin('Admin', 'Club')" class="p-2 rounded-xl border border-club-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white">
-                            <div class="text-xs font-bold text-zinc-900">Admin</div>
-                            <div class="text-[10px] text-zinc-500 truncate">Admin Club</div>
-                        </button>
-                    </div>
+                    <button type="button" onclick="quickLogin('Admin', 'Club')" class="w-full py-2.5 px-4 rounded-xl border border-club-200 hover:border-club-600 hover:bg-club-50 text-center transition bg-white flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-club-600 text-sm"></i>
+                        <span class="text-xs font-bold text-zinc-900">Accès Administrateur</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -523,6 +510,10 @@
                                 <option value="Samedi">Samedi</option>
                                 <option value="Dimanche">Dimanche</option>
                             </select>
+                            <button type="button" onclick="openAddVolunteerModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-club-600 hover:bg-club-700 text-white shadow-sm transition flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-user-plus"></i>
+                                <span>Ajouter un bénévole</span>
+                            </button>
                         </div>
                     </div>
 
@@ -789,12 +780,59 @@
                 </div>
                 <div class="flex items-center gap-4">
                     <span>Sauvegarde cloud temps réel (Team BCVC)</span>
-                    <button onclick="resetDemoData()" class="text-club-600 hover:text-club-800 font-semibold underline">
-                        Réinitialiser la démo
-                    </button>
                 </div>
             </div>
         </footer>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL : AJOUT MANUEL D'UN BÉNÉVOLE (ADMIN)                -->
+    <!-- ========================================================= -->
+    <div id="modal-add-volunteer" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden fade-in border border-zinc-200">
+            <div class="bg-club-600 text-white p-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <h3 class="font-bold text-base">Ajouter un bénévole</h3>
+                </div>
+                <button type="button" onclick="closeAddVolunteerModal()" class="text-white/80 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminAddVolunteer(event)" class="p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Prénom *</label>
+                        <input type="text" id="admin-add-vol-firstname" required placeholder="Ex: Julie" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm focus:ring-2 focus:ring-club-600 outline-none bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Nom *</label>
+                        <input type="text" id="admin-add-vol-lastname" required placeholder="Ex: Moreau" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm focus:ring-2 focus:ring-club-600 outline-none bg-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Email</label>
+                        <input type="email" id="admin-add-vol-email" placeholder="julie@exemple.fr" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm focus:ring-2 focus:ring-club-600 outline-none bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-zinc-500 mb-1">Téléphone</label>
+                        <input type="tel" id="admin-add-vol-phone" placeholder="06 12 34 56 78" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm focus:ring-2 focus:ring-club-600 outline-none bg-white">
+                    </div>
+                </div>
+                <p class="text-[11px] text-zinc-500">
+                    Le bénévole sera ajouté avec toutes les missions activées par défaut et pourra ensuite se connecter avec son prénom et son nom pour compléter ses disponibilités.
+                </p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeAddVolunteerModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-800 hover:bg-zinc-200 transition">
+                        Annuler
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-club-600 hover:bg-club-700 text-white shadow-sm transition">
+                        Ajouter
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- ========================================================= -->
@@ -1223,10 +1261,6 @@
                 });
             });
 
-            const friSlots = slots.filter(s => s.day === 'Vendredi').map(s => s.id);
-            const satSlots = slots.filter(s => s.day === 'Samedi').map(s => s.id);
-            const sunSlots = slots.filter(s => s.day === 'Dimanche').map(s => s.id);
-
             const evt = {
                 id: 'evt-weekend-1',
                 name: 'Grand Tournoi Week-end du Club',
@@ -1238,93 +1272,9 @@
                 slots,
                 missions,
                 needs,
-                volunteers: [
-                    {
-                        id: 'v-lucas',
-                        firstName: 'Lucas',
-                        lastName: 'Martin',
-                        email: 'lucas.martin@exemple.fr',
-                        phone: '06 14 25 36 47',
-                        availableSlots: [
-                            ...friSlots.slice(0, 2),
-                            ...satSlots.slice(1, 5),
-                            ...sunSlots.slice(2, 5)
-                        ],
-                        missionPrefs: ['m3', 'm4', 'm1'],
-                        sheetSent: false
-                    },
-                    {
-                        id: 'v-sophie',
-                        firstName: 'Sophie',
-                        lastName: 'Bernard',
-                        email: 'sophie.bernard@exemple.fr',
-                        phone: '06 98 76 54 32',
-                        availableSlots: [
-                            ...friSlots.slice(1, 3),
-                            ...satSlots.slice(3, 7),
-                            ...sunSlots.slice(4, 8)
-                        ],
-                        missionPrefs: ['m1', 'm2', 'm4', 'm3'],
-                        sheetSent: false
-                    },
-                    {
-                        id: 'v-thomas',
-                        firstName: 'Thomas',
-                        lastName: 'Petit',
-                        email: 'thomas.petit@exemple.fr',
-                        phone: '07 11 22 33 44',
-                        availableSlots: [
-                            ...satSlots.slice(0, 4),
-                            ...sunSlots.slice(0, 4)
-                        ],
-                        missionPrefs: ['m4', 'm3', 'm1', 'm2'],
-                        sheetSent: false
-                    },
-                    {
-                        id: 'v-claire',
-                        firstName: 'Claire',
-                        lastName: 'Dubois',
-                        email: 'claire.dubois@exemple.fr',
-                        phone: '06 55 44 33 22',
-                        availableSlots: [
-                            ...friSlots.slice(0, 3),
-                            ...satSlots.slice(2, 6),
-                            ...sunSlots.slice(1, 5)
-                        ],
-                        missionPrefs: ['m2', 'm1', 'm3', 'm4'],
-                        sheetSent: false
-                    },
-                    {
-                        id: 'v-hugo',
-                        firstName: 'Hugo',
-                        lastName: 'Lefèvre',
-                        email: 'hugo.lefevre@exemple.fr',
-                        phone: '06 88 77 66 55',
-                        availableSlots: [
-                            ...friSlots.slice(0, 2),
-                            ...satSlots.slice(4, 8),
-                            ...sunSlots.slice(0, 4)
-                        ],
-                        missionPrefs: ['m3', 'm1', 'm2', 'm4'],
-                        sheetSent: false
-                    }
-                ],
+                volunteers: [],
                 assignments: {}
             };
-
-            runAutoAssignmentAlgorithm(evt, false);
-            if (satSlots.length >= 3) {
-                evt.assignments[satSlots[1]]['m3'] = ['v-lucas'];
-                evt.assignments[satSlots[2]]['m3'] = ['v-lucas'];
-            }
-            if (sunSlots.length >= 4) {
-                evt.assignments[sunSlots[2]]['m1'] = ['v-sophie'];
-                evt.assignments[sunSlots[3]]['m1'] = ['v-sophie'];
-            }
-            if (satSlots.length >= 6) {
-                evt.assignments[satSlots[4]]['m3'] = ['v-hugo'];
-                evt.assignments[satSlots[5]]['m3'] = ['v-hugo'];
-            }
 
             return evt;
         }
@@ -2680,9 +2630,14 @@
                                 <h4 class="font-bold text-base text-zinc-900">${escapeHtml(v.firstName)} ${escapeHtml(v.lastName)}</h4>
                                 <p class="text-xs text-zinc-500">${escapeHtml(v.email || 'Pas d’email')} • ${escapeHtml(v.phone || 'Pas de téléphone')}</p>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-club-50 text-club-700 border border-club-200">
-                                ${v.availableSlots.length} dispo${v.availableSlots.length > 1 ? 's' : ''}
-                            </span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-club-50 text-club-700 border border-club-200">
+                                    ${v.availableSlots.length} dispo${v.availableSlots.length > 1 ? 's' : ''}
+                                </span>
+                                <button type="button" onclick="deleteVolunteer('${v.id}')" class="w-8 h-8 rounded-lg border border-zinc-200 bg-white text-zinc-400 hover:text-club-600 hover:bg-club-50 hover:border-club-200 flex items-center justify-center transition" title="Supprimer ce bénévole">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2698,6 +2653,86 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function openAddVolunteerModal() {
+            const modal = document.getElementById('modal-add-volunteer');
+            document.getElementById('admin-add-vol-firstname').value = '';
+            document.getElementById('admin-add-vol-lastname').value = '';
+            document.getElementById('admin-add-vol-email').value = '';
+            document.getElementById('admin-add-vol-phone').value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('admin-add-vol-firstname').focus(), 50);
+        }
+
+        function closeAddVolunteerModal() {
+            const modal = document.getElementById('modal-add-volunteer');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAdminAddVolunteer(e) {
+            e.preventDefault();
+            const evt = getActiveEvent();
+            const firstName = capitalizeName(document.getElementById('admin-add-vol-firstname').value.trim());
+            const lastName = capitalizeName(document.getElementById('admin-add-vol-lastname').value.trim());
+            const email = document.getElementById('admin-add-vol-email').value.trim();
+            const phone = document.getElementById('admin-add-vol-phone').value.trim();
+
+            if (!firstName || !lastName) {
+                showToast('Veuillez renseigner le prénom et le nom.', 'error');
+                return;
+            }
+
+            const alreadyExists = evt.volunteers.some(v =>
+                v.firstName.trim().toLowerCase() === firstName.toLowerCase() &&
+                v.lastName.trim().toLowerCase() === lastName.toLowerCase()
+            );
+            if (alreadyExists) {
+                showToast('Ce bénévole existe déjà dans la liste.', 'error');
+                return;
+            }
+
+            evt.volunteers.push({
+                id: `v-${Date.now()}`,
+                firstName,
+                lastName,
+                email,
+                phone,
+                availableSlots: [],
+                missionPrefs: evt.missions.map(m => m.id),
+                sheetSent: false
+            });
+
+            saveAppData();
+            closeAddVolunteerModal();
+            renderAdminViews();
+            showToast(`${firstName} ${lastName} a été ajouté(e).`, 'success');
+        }
+
+        function deleteVolunteer(volunteerId) {
+            const evt = getActiveEvent();
+            const vol = evt.volunteers.find(v => v.id === volunteerId);
+            if (!vol) return;
+
+            showConfirmModal(
+                'Supprimer un bénévole',
+                `Voulez-vous vraiment supprimer ${vol.firstName} ${vol.lastName} ainsi que toutes ses affectations sur le planning ?`,
+                () => {
+                    evt.volunteers = evt.volunteers.filter(v => v.id !== volunteerId);
+                    Object.keys(evt.assignments).forEach(slotId => {
+                        const slotAssign = evt.assignments[slotId];
+                        if (!slotAssign) return;
+                        Object.keys(slotAssign).forEach(mId => {
+                            slotAssign[mId] = (slotAssign[mId] || []).filter(id => id !== volunteerId);
+                        });
+                    });
+                    saveAppData();
+                    renderAdminViews();
+                    showToast(`${vol.firstName} ${vol.lastName} a été supprimé(e).`, 'info');
+                }
+            );
         }
 
         // =========================================================
