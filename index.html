@@ -282,7 +282,7 @@
                                     <span class="w-7 h-7 rounded-full bg-club-600 text-white flex items-center justify-center text-sm font-bold">3</span>
                                     Vos missions préférées (par ordre de priorité)
                                 </h2>
-                                <p class="text-xs text-zinc-500 mt-0.5 mb-3">Classez les postes du plus souhaité (#1) au moins souhaité. Vous pouvez aussi exclure un poste.</p>
+                                <p class="text-xs text-zinc-500 mt-0.5 mb-3">Classez les postes du plus souhaité (#1) au moins souhaité. Vous pouvez exclure un poste mais vous devez en conserver <strong>au moins 3</strong>.</p>
 
                                 <div id="vol-missions-ranking" class="space-y-2.5">
                                     <!-- Liste ordonnable générée dynamiquement -->
@@ -1821,12 +1821,14 @@
         }
 
         function toggleExcludeMissionPref(missionId) {
+            const evt = getActiveEvent();
+            const minRequired = Math.min(3, evt.missions.length);
             if (formExcludedMissions.has(missionId)) {
                 formExcludedMissions.delete(missionId);
             } else {
                 const activeCount = formMissionOrder.filter(id => !formExcludedMissions.has(id)).length;
-                if (activeCount <= 1) {
-                    showToast('Conservez au moins une mission souhaitée.', 'error');
+                if (activeCount <= minRequired) {
+                    showToast(`Veuillez conserver au moins ${minRequired} mission${minRequired > 1 ? 's' : ''} souhaitée${minRequired > 1 ? 's' : ''}.`, 'error');
                     return;
                 }
                 formExcludedMissions.add(missionId);
@@ -1946,8 +1948,10 @@
             }
 
             const missionPrefs = formMissionOrder.filter(id => !formExcludedMissions.has(id));
-            if (missionPrefs.length === 0) {
-                missionPrefs.push(...evt.missions.map(m => m.id));
+            const minRequired = Math.min(3, evt.missions.length);
+            if (missionPrefs.length < minRequired) {
+                showToast(`Veuillez sélectionner au moins ${minRequired} missions/postes.`, 'error');
+                return;
             }
 
             let vol = currentVolunteerId
